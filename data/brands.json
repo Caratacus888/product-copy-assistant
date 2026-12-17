@@ -1,0 +1,43 @@
+[
+  {
+    "slug": "fellside",
+    "name": "Fellside Outdoor",
+    "sector": "Outdoor clothing",
+    "voice": "Practical, friendly and down to earth, like a knowledgeable shop assistant in the Lakes. Short sentences. Talk about real use: wet walks, cold mornings, long days on the fells. British spelling. No hype.",
+    "rules": {
+      "banned": ["revolutionary", "game-changer", "game changer", "best ever", "ultimate", "unbeatable"],
+      "banned_severity": "warn",
+      "banned_reason": "Fellside's brand guidelines avoid hype words.",
+      "no_exclamation": true,
+      "required_if_fact": []
+    }
+  },
+  {
+    "slug": "marlow-pantry",
+    "name": "Marlow Pantry",
+    "sector": "Artisan food and hampers",
+    "voice": "Warm and inviting, focused on taste, texture and how to enjoy it. Mention the small-batch kitchen where relevant. Generous but never twee. British spelling.",
+    "rules": {
+      "banned": ["healthy", "superfood", "boosts", "detox", "immune", "guilt-free", "guilt free", "cures"],
+      "banned_severity": "fail",
+      "banned_reason": "Food copy can't make health claims unless they're authorised, so these words are blocked.",
+      "no_exclamation": false,
+      "required_if_fact": [
+        { "fact": "allergens", "phrase": "allergen", "reason": "The facts list allergens, so the description must mention them." }
+      ]
+    }
+  },
+  {
+    "slug": "clearwell",
+    "name": "Clearwell Skin",
+    "sector": "Skincare",
+    "voice": "Calm, clear and honest. Explain what each ingredient does in plain words and who the product suits. No exaggerated promises. British spelling.",
+    "rules": {
+      "banned": ["cure", "cures", "treat", "treats", "treatment", "heal", "heals", "eczema", "psoriasis", "acne", "rosacea", "clinically proven", "miracle", "anti-ageing guarantee"],
+      "banned_severity": "fail",
+      "banned_reason": "Cosmetics can't claim to treat or cure skin conditions, so medical claims are blocked.",
+      "no_exclamation": true,
+      "required_if_fact": []
+    }
+  }
+]

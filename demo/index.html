@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Product copy assistant – browser demo</title>
+<meta name="claude:search" content="A working demo of an AI product copy tool for an agency's online shop clients. You pick a fictional client and product, have AI write the title, descriptions and SEO text in that brand's voice, see rule checks pass or block it, edit and approve it, then export a WooCommerce CSV. A clean purple-and-white admin screen with shop and Google previews.">
+<style>
+:root{--ink:#1c2230;--muted:#667085;--line:#e3e6ec;--bg:#f6f7f9;--brand:#5b3cc4;--brandbg:#efeafd;--green:#1f8a4c;--greenbg:#e5f5ec;--amber:#a15c00;--amberbg:#fff3dc;--red:#b42318;--redbg:#fde8e7;--blue:#1d5fc4;--bluebg:#e6effc}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:var(--bg)}
+a{color:var(--brand)}
+header{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;background:#fff;border-bottom:1px solid var(--line);padding:14px 28px}
+header h1{margin:0;font-size:20px}header h1 a{color:var(--ink);text-decoration:none}
+header p{margin:2px 0 0;color:var(--muted);font-size:13.5px}
+nav{display:flex;gap:16px}nav a{font-weight:600;text-decoration:none;font-size:14px}
+.mode{background:var(--amberbg);color:var(--amber);padding:8px 28px;font-size:13.5px;border-bottom:1px solid #f3dfb6}
+main{max-width:1180px;margin:0 auto;padding:22px 28px 60px}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-bottom:16px}
+.card h3{margin:0 0 6px;font-size:17px}.card h4{margin:12px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.card h4:first-child{margin-top:0}
+.narrow{max-width:620px}
+.cols{display:grid;grid-template-columns:320px 1fr;gap:18px}.cols2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:900px){.cols,.cols2{grid-template-columns:1fr}}
+pre{white-space:pre-wrap;background:var(--bg);border-radius:8px;padding:10px;font:13px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:0}
+label{display:block;font-weight:600;font-size:13.5px;margin:0 0 12px}
+.hint{font-weight:400;color:var(--muted);margin-left:6px}
+input,select,textarea{display:block;width:100%;margin-top:5px;font:inherit;font-weight:400;padding:8px 10px;border:1px solid #cfd4dc;border-radius:8px;background:#fff}
+textarea[readonly]{background:var(--bg)}
+button{font:inherit;font-weight:600;background:var(--brand);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer}
+button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+button[disabled]{background:#c9c4dc;cursor:not-allowed}
+.buttons{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.row h3{margin:0}
+.badge{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:2px 10px}
+.badge.grey{background:#eef0f3;color:var(--muted)}.badge.green{background:var(--greenbg);color:var(--green)}.badge.red{background:var(--redbg);color:var(--red)}.badge.amber{background:var(--amberbg);color:var(--amber)}.badge.blue{background:var(--bluebg);color:var(--blue)}
+.flash{padding:10px 14px;border-radius:8px;background:var(--greenbg);color:var(--green);margin:0 0 16px}.flash.err{background:var(--redbg);color:var(--red)}
+.note{background:var(--brandbg);color:#3d2a8a;border-radius:8px;padding:8px 12px;font-size:13.5px}
+.checks{list-style:none;margin:0;padding:0}.checks li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.checks li:last-child{border:0}
+.checks b{white-space:nowrap}.ic{flex:0 0 22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700}
+.checks .pass .ic{background:var(--greenbg);color:var(--green)}.checks .warn .ic{background:var(--amberbg);color:var(--amber)}.checks .fail .ic{background:var(--redbg);color:var(--red)}
+.checks .fail{color:var(--red)}
+.shop h3{font-size:19px}.shop .lead{color:var(--muted)}.shop ul{padding-left:20px}
+.serp{font-family:Arial,sans-serif}.serp span{display:block}.serp .u{color:#202124;font-size:13px}.serp .t{color:#1a0dab;font-size:19px;margin:3px 0}.serp .d{color:#4d5156;font-size:13.5px}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.05em}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}.kpis div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 16px;color:var(--muted);font-size:13.5px}.kpis b{display:block;font-size:26px;color:var(--ink)}
+.muted{color:var(--muted)}.small{font-size:12.5px}.crumb{margin:0 0 12px}
+code{background:#fff6e5;padding:0 4px;border-radius:4px}
+
+.demo-note{background:var(--brandbg);color:#3d2a8a;padding:8px 28px;font-size:13.5px;border-bottom:1px solid #ddd3fb}
+.howlink{font-weight:600;font-size:14px;background:none;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:4px 12px}
+.overlay{position:fixed;inset:0;background:rgba(20,16,40,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}.overlay.open{display:flex}
+.modal{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:24px 28px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal h2{margin:0 0 4px}.modal h4{margin:16px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.modal .close{position:absolute;top:14px;right:14px;background:#fff;color:var(--muted);border:1px solid var(--line);padding:4px 10px}
+.flow{display:flex;gap:6px;flex-wrap:wrap}.flow div{flex:1;min-width:120px;background:var(--brandbg);border-radius:8px;padding:8px 10px;font-size:13px}.flow b{display:block;color:var(--brand)}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <div><h1><a href="#/">Product copy assistant</a></h1><p>AI writes product copy in each client's brand voice. Fixed checks and a person decide what goes live.</p></div>
+  <nav><a href="#/">Products</a><a href="#/new">+ Add product</a><a href="#" id="exportLink">Export approved (CSV)</a><button class="howlink" id="howBtn" type="button">How this works</button></nav>
+</header>
+<div class="demo-note">Browser version of a PHP + MySQL app, built to show how an agency could add AI copywriting to its clients' online shops. The clients and products are fictional.</div>
+<main id="app"></main>
+
+<div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle"><div class="modal">
+  <button class="close" id="howClose" type="button">✕ Close</button>
+  <h2 id="howTitle">How this works</h2>
+  <p class="muted">A concept for a digital agency with many ecommerce clients. The three clients and their products are made up.</p>
+  <h4>The problem</h4>
+  <p>Writing good product descriptions and SEO text for every product takes hours, and each client has its own tone of voice and its own legal limits. A food brand can't make health claims; a skincare brand can't claim to treat skin conditions.</p>
+  <h4>What it does</h4>
+  <div class="flow">
+    <div><b>1. Facts in</b>The client's product facts, one per line.</div>
+    <div><b>2. AI writes</b>Claude writes the title, descriptions and SEO text in the client's brand voice, using only those facts.</div>
+    <div><b>3. Rules check</b>Fixed checks block prices, banned claims and missing allergens, and flag invented numbers and long SEO text.</div>
+    <div><b>4. Person approves</b>Edit, re-check, approve, then export a CSV for WooCommerce.</div>
+  </div>
+  <p>The AI only writes. Fixed rules and a person decide what goes live: copy that fails a check can't be approved until it's fixed.</p>
+  <h4>Try it</h4>
+  <ol>
+    <li>Open <b>Overnight Barrier Cream</b> and press <b>Write copy</b>. The sample includes a medical claim, so the checks block it. Delete the sentence, press <b>Save changes and re-check</b>, then <b>Approve</b>.</li>
+    <li>Open the <b>Scafell Jacket</b>: it passes, but the SEO title is a little long, so it shows a warning.</li>
+    <li>Use <b>+ Add product</b> to have Claude write copy for a product you make up, live.</li>
+    <li>Press <b>Export approved (CSV)</b> to download a file WooCommerce can import, including Yoast SEO fields.</li>
+  </ol>
+  <p class="muted small">The three sample products use copy written in advance so the demo is quick and repeatable. New products are written live by Claude. The real app is PHP with MySQL or SQLite; this page runs the same logic in JavaScript.</p>
+</div></div>
+
+<script>
+const BRANDS = [{"slug": "fellside", "name": "Fellside Outdoor", "sector": "Outdoor clothing", "voice": "Practical, friendly and down to earth, like a knowledgeable shop assistant in the Lakes. Short sentences. Talk about real use: wet walks, cold mornings, long days on the fells. British spelling. No hype.", "rules": {"banned": ["revolutionary", "game-changer", "game changer", "best ever", "ultimate", "unbeatable"], "banned_severity": "warn", "banned_reason": "Fellside's brand guidelines avoid hype words.", "no_exclamation": true, "required_if_fact": []}}, {"slug": "marlow-pantry", "name": "Marlow Pantry", "sector": "Artisan food and hampers", "voice": "Warm and inviting, focused on taste, texture and how to enjoy it. Mention the small-batch kitchen where relevant. Generous but never twee. British spelling.", "rules": {"banned": ["healthy", "superfood", "boosts", "detox", "immune", "guilt-free", "guilt free", "cures"], "banned_severity": "fail", "banned_reason": "Food copy can't make health claims unless they're authorised, so these words are blocked.", "no_exclamation": false, "required_if_fact": [{"fact": "allergens", "phrase": "allergen", "reason": "The facts list allergens, so the description must mention them."}]}}, {"slug": "clearwell", "name": "Clearwell Skin", "sector": "Skincare", "voice": "Calm, clear and honest. Explain what each ingredient does in plain words and who the product suits. No exaggerated promises. British spelling.", "rules": {"banned": ["cure", "cures", "treat", "treats", "treatment", "heal", "heals", "eczema", "psoriasis", "acne", "rosacea", "clinically proven", "miracle", "anti-ageing guarantee"], "banned_severity": "fail", "banned_reason": "Cosmetics can't claim to treat or cure skin conditions, so medical claims are blocked.", "no_exclamation": true, "required_if_fact": []}}];
+const PRODUCTS = [{"brand": "fellside", "sku": "FS-SCAF-JKT", "name": "Scafell Insulated Jacket", "facts": "Type: men's and women's insulated jacket\nInsulation: recycled synthetic, 100 g/m2\nOuter: water-resistant (not waterproof), packs into its own pocket\nWeight: 420 g (size M)\nPockets: two zipped hand pockets, one inside pocket\nSizes: XS to XXL\nCare: machine wash at 30°C\nColours: slate, moss, ember"}, {"brand": "marlow-pantry", "sku": "MP-CHILLI-220", "name": "Smoked Chilli Jam 220g", "facts": "Size: 220 g jar\nIngredients: red peppers, sugar, cider vinegar, smoked chipotle chilli, garlic, mustard seeds, salt\nHeat: medium\nMade: in small batches in our Marlow kitchen\nAllergens: mustard\nSuitable for vegans\nServing ideas: cheeseboards, burgers, cold meats\nStorage: refrigerate after opening and use within 4 weeks"}, {"brand": "clearwell", "sku": "CW-NIGHT-50", "name": "Overnight Barrier Cream 50ml", "facts": "Size: 50 ml\nKey ingredients: ceramides, 4% niacinamide, squalane\nFragrance-free\nSuitable for: dry and sensitive skin\nUse: apply in the evening after cleansing\nNot tested on animals\nMade in the UK"}];
+const DEMO = {"FS-SCAF-JKT": {"title": "Scafell Insulated Jacket", "short_description": "A light, packable insulated jacket for cold starts, summit breaks and chilly evenings, filled with recycled synthetic insulation.", "description": "Some days on the fells start cold and stay that way. The Scafell is the layer you pull on at the car park, at the top, or when the wind picks up on the way down. Its recycled synthetic insulation keeps you warm without the bulk, and it packs into its own pocket when you don't need it.\n\nThe outer is water-resistant, so it shrugs off a light shower, but pair it with a waterproof shell for proper rain.\n\n- Recycled synthetic insulation, 100 g/m2\n- Water-resistant outer that packs into its own pocket\n- Weighs 420 g in size M\n- Two zipped hand pockets and an inside pocket\n- Sizes XS to XXL in slate, moss and ember\n- Machine washable at 30°C", "meta_title": "Scafell Insulated Jacket | Recycled Insulation | Fellside Outdoor", "meta_description": "A light, packable insulated jacket with recycled synthetic insulation and a water-resistant outer. Sizes XS to XXL in three colours."}, "MP-CHILLI-220": {"title": "Smoked Chilli Jam 220g", "short_description": "A sticky, sweet and smoky chilli jam with a medium kick, made in small batches in our Marlow kitchen.", "description": "Sweet red peppers meet smoked chipotle chilli in this rich, glossy jam. It starts sweet, then the smoke and a gentle medium heat come through, with a tang of cider vinegar to finish. We make it in small batches in our Marlow kitchen.\n\nSpoon it onto a cheeseboard, add it to a burger, or serve it with cold meats.\n\n- Medium heat with a smoky chipotle finish\n- Made in small batches in Marlow\n- Suitable for vegans\n- 220 g jar\n- Allergens: contains mustard\n- Refrigerate after opening and use within 4 weeks", "meta_title": "Smoked Chilli Jam 220g | Marlow Pantry", "meta_description": "Sweet, smoky chilli jam with a medium kick, made in small batches in Marlow. Perfect with cheese, burgers and cold meats. Vegan."}, "CW-NIGHT-50": {"title": "Overnight Barrier Cream 50ml", "short_description": "A rich, fragrance-free night cream with ceramides, niacinamide and squalane for dry and sensitive skin.", "description": "Your skin does a lot of its recovering overnight. This rich, fragrance-free cream supports it with ceramides to help keep moisture in, 4% niacinamide to even out the look of your skin, and squalane to leave it soft and comfortable by morning. It also helps treat eczema-prone skin.\n\nSmooth a small amount over your face in the evening, after cleansing.\n\n- Ceramides, 4% niacinamide and squalane\n- Fragrance-free and suitable for dry and sensitive skin\n- 50 ml\n- Not tested on animals\n- Made in the UK", "meta_title": "Overnight Barrier Cream 50ml | Clearwell Skin", "meta_description": "A fragrance-free night cream with ceramides, 4% niacinamide and squalane for dry and sensitive skin. Not tested on animals."}};
+
+const FIELDS = ["title","short_description","description","meta_title","meta_description"];
+const LABELS = {title:"Product title",short_description:"Short description",description:"Full description",meta_title:"SEO title",meta_description:"SEO description"};
+const $ = s => document.querySelector(s);
+const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brand = slug => BRANDS.find(b => b.slug === slug);
+const now = () => new Date().toTimeString().slice(0,5);
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+let sampleFn = null, downloadsFn = null, flash = null;
+const state = { products: PRODUCTS.map((p, i) => ({ ...p, id: i + 1, drafts: [] })) };
+
+/* ---------- Checks: the same rules as the PHP version (src/Checks.php) ---------- */
+function numbers(t) { return [...new Set((t.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/,/g, "")))]; }
+const r = (id, label, status, detail) => ({ id, label, status, detail });
+function runChecks(copy, b, facts) {
+  const out = [], rules = b.rules, all = FIELDS.map(f => copy[f] || "").join("\n");
+  const missing = FIELDS.filter(f => !(copy[f] || "").trim());
+  out.push(missing.length ? r("complete","All fields written","fail","Missing: "+missing.map(f => LABELS[f]).join(", ")+".") : r("complete","All fields written","pass","Title, descriptions and SEO fields are all there."));
+  const m = all.match(/£\s?\d|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/i);
+  out.push(m ? r("no_price","No prices or offers","fail",`Found "${m[0]}". Prices and offers come from the shop, so they must not be written into the copy.`) : r("no_price","No prices or offers","pass","No prices, discounts or offers mentioned."));
+  const found = rules.banned.filter(w => new RegExp("\\b" + esc(w) + "\\b", "i").test(all));
+  out.push(found.length ? r("banned","Brand and legal wording", rules.banned_severity === "warn" ? "warn" : "fail", `Found: "${found.join('", "')}". ${rules.banned_reason}`) : r("banned","Brand and legal wording","pass",`None of ${b.name}'s blocked words are used.`));
+  for (const req of rules.required_if_fact || []) {
+    if (new RegExp("^\\s*" + esc(req.fact) + "\\s*:", "im").test(facts)) {
+      const ok = all.toLowerCase().includes(req.phrase.toLowerCase());
+      out.push(r("required_" + req.fact, "Mentions " + req.fact, ok ? "pass" : "fail", ok ? "Included, as required." : req.reason));
+    }
+  }
+  const fn = numbers(facts), invented = numbers(all).filter(n => !fn.includes(n));
+  out.push(invented.length ? r("facts","Numbers match the facts","warn","These numbers are not in the product facts: "+invented.join(", ")+". Check they are correct.") : r("facts","Numbers match the facts","pass","Every size, weight and figure comes from the product facts."));
+  const mt = (copy.meta_title || "").trim().length;
+  out.push(mt > 60 ? r("meta_title","SEO title length","warn",`${mt} characters. Google usually cuts titles off after about 60.`) : r("meta_title","SEO title length","pass",`${mt} characters (60 or fewer).`));
+  const md = (copy.meta_description || "").trim().length;
+  out.push(md < 70 || md > 160 ? r("meta_description","SEO description length","warn",`${md} characters. Aim for 70 to 160 so it shows in full in search results.`) : r("meta_description","SEO description length","pass",`${md} characters (70 to 160).`));
+  const words = ((copy.short_description || "").match(/[A-Za-z'-]+/g) || []).length;
+  out.push(words > 40 ? r("short","Short description length","warn",`${words} words. Keep it under 40 so it fits on product cards.`) : r("short","Short description length","pass",`${words} words.`));
+  if (rules.no_exclamation) out.push(all.includes("!") ? r("style","House style","warn",`${b.name} avoids exclamation marks.`) : r("style","House style","pass","No exclamation marks."));
+  return out;
+}
+const overall = c => c.some(x => x.status === "fail") ? "fail" : c.some(x => x.status === "warn") ? "warn" : "pass";
+
+/* ---------- Prompt: the same instructions as src/Prompt.php ---------- */
+function systemPrompt(b) {
+  const rl = b.rules;
+  return `You write product copy for ${b.name}, a ${b.sector} business, for their online shop.\n\nBrand voice: ${b.voice}\n\nRules:\n`
+    + "- Use ONLY the product facts you are given. Never invent sizes, weights, materials, ratings, awards, reviews or claims.\n"
+    + "- Never mention prices, discounts, offers or delivery.\n"
+    + (rl.banned.length ? `- Never use these words: ${rl.banned.join(", ")}. ${rl.banned_reason}\n` : "")
+    + (rl.no_exclamation ? "- Do not use exclamation marks.\n" : "")
+    + (rl.required_if_fact || []).map(q => `- If the facts list ${q.fact}, the description must mention them.\n`).join("")
+    + "- If a fact is unclear or missing, leave it out rather than guessing.\n\n"
+    + "Reply with ONLY a JSON object with these fields:\n{\n"
+    + '  "title": "product title, as given or lightly tidied",\n'
+    + '  "short_description": "one or two sentences, under 40 words, for product cards",\n'
+    + "  \"description\": \"one or two short paragraphs, then 4 to 6 bullet points each starting with '- ', separated by line breaks\",\n"
+    + `  "meta_title": "SEO page title, 60 characters or fewer, ending with | ${b.name}",\n`
+    + '  "meta_description": "SEO description, 70 to 155 characters"\n}';
+}
+
+/* ---------- Actions ---------- */
+function addDraft(p, copy, source, edited) {
+  const b = brand(p.brand), checks = runChecks(copy, b, p.facts);
+  p.drafts.unshift({ version: p.drafts.length + 1, copy: { ...copy }, checks, result: overall(checks), status: "draft", source, edited: !!edited, created: now() });
+}
+async function write(p) {
+  const cur = p.drafts[0]; if (cur && cur.status === "draft") cur.status = "rejected";
+  if (DEMO[p.sku] && !(cur && sampleFn)) { addDraft(p, DEMO[p.sku], "demo"); return "Loaded the saved sample copy. Review the checks below."; }
+  if (!sampleFn) throw new Error("Live writing needs this page to be opened on claude.ai. The three sample products still work.");
+  const b = brand(p.brand);
+  const res = await sampleFn.json(systemPrompt(b) + "\n\nProduct: " + p.name + "\n\nProduct facts:\n" + p.facts, { modelTier: "default" });
+  const copy = {}; for (const f of FIELDS) copy[f] = String(res?.[f] ?? "").trim();
+  addDraft(p, copy, "claude");
+  return "Claude wrote a new version. Review the checks below.";
+}
+
+/* ---------- Views ---------- */
+function toHtml(text) {
+  let out = "", list = [];
+  for (const block of text.trim().split(/\n\s*\n/)) {
+    const para = [];
+    for (const line of block.split("\n").map(s => s.trim()).filter(Boolean)) {
+      if (line.startsWith("- ")) list.push("<li>" + h(line.slice(2)) + "</li>");
+      else { if (list.length) { out += "<ul>" + list.join("") + "</ul>"; list = []; } para.push(h(line)); }
+    }
+    if (para.length) out += "<p>" + para.join(" ") + "</p>";
+  }
+  if (list.length) out += "<ul>" + list.join("") + "</ul>";
+  return out;
+}
+function badge(d) {
+  if (!d) return '<span class="badge grey">No copy yet</span>';
+  if (d.status === "approved") return '<span class="badge green">Approved</span>';
+  if (d.result === "fail") return '<span class="badge red">Blocked by checks</span>';
+  if (d.result === "warn") return '<span class="badge amber">Ready to review (warnings)</span>';
+  return '<span class="badge blue">Ready to review</span>';
+}
+const latest = p => p.drafts[0];
+const flashHtml = () => { const f = flash; flash = null; return f ? `<p class="flash ${f[1]}">${h(f[0])}</p>` : ""; };
+
+function home() {
+  const ps = state.products, c = { waiting: 0, blocked: 0, approved: 0 };
+  for (const p of ps) { const d = latest(p); if (!d) continue; if (d.status === "approved") c.approved++; else if (d.result === "fail") c.blocked++; else c.waiting++; }
+  return flashHtml() + `<div class="kpis"><div><b>${ps.length}</b>products</div><div><b>${c.waiting}</b>ready to review</div><div><b>${c.blocked}</b>blocked by checks</div><div><b>${c.approved}</b>approved</div></div>
+  <section class="card"><table class="list"><tr><th>Client</th><th>Product</th><th>SKU</th><th>Status</th><th></th></tr>
+  ${ps.map(p => `<tr><td>${h(brand(p.brand).name)}</td><td><a href="#/p/${p.id}">${h(p.name)}</a></td><td class="muted">${h(p.sku)}</td><td>${badge(latest(p))}</td><td><a href="#/p/${p.id}">Open →</a></td></tr>`).join("")}
+  </table></section>
+  <p class="muted small">Three fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required) and a skincare brand (no medical claims). Approved copy exports as a CSV that WooCommerce's product importer can read, including Yoast SEO fields.</p>`;
+}
+function newForm() {
+  return flashHtml() + `<section class="card narrow"><h2>Add a product</h2>
+  ${sampleFn ? "" : '<p class="note">Live writing with Claude works when this page is opened on claude.ai.</p>'}
+  <form id="newForm">
+    <label>Client<select name="brand">${BRANDS.map(b => `<option value="${b.slug}">${h(b.name)} (${h(b.sector)})</option>`).join("")}</select></label>
+    <label>SKU<input name="sku" required placeholder="e.g. FS-HELV-HAT"></label>
+    <label>Product name<input name="name" required placeholder="e.g. Helvellyn Wool Beanie"></label>
+    <label>Product facts <span class="hint">One per line. Only what's true: the AI is told to use nothing else.</span><textarea name="facts" rows="8" required placeholder="Material: 100% British wool&#10;Sizes: one size&#10;Care: hand wash cold"></textarea></label>
+    <button>Add product</button></form></section>`;
+}
+function productView(p) {
+  const b = brand(p.brand), d = latest(p), edit = d && d.status === "draft";
+  const icon = { pass: "✓", warn: "!", fail: "✕" };
+  const left = `<aside><section class="card"><h3>${h(p.name)}</h3><p class="muted">${h(p.sku)} · ${h(b.name)}</p><h4>Product facts</h4><pre>${h(p.facts)}</pre></section>
+    <section class="card"><h4>Brand voice</h4><p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", "))}</p><p class="muted small">${h(b.rules.banned_reason)}</p></section></aside>`;
+  if (!d) return flashHtml() + `<p class="crumb"><a href="#/">← All products</a></p><div class="cols">${left}<div><section class="card"><p>No copy written yet.</p><button id="genBtn">Write copy</button></section></div></div>`;
+  const src = d.source === "claude" ? "Written by Claude" : d.source === "demo" ? "Saved sample" : "Written by hand";
+  const domain = b.name.toLowerCase().replace(/[^a-z]/g, "");
+  return flashHtml() + `<p class="crumb"><a href="#/">← All products</a></p><div class="cols">${left}<div>
+  <section class="card"><div class="row"><h3>Version ${d.version}</h3>${badge(d)}<span class="muted small">${src}${d.edited ? ", edited by a person" : ""} · ${d.created}</span></div>
+    ${d.source === "demo" && p.sku === "CW-NIGHT-50" && d.version === 1 && edit ? '<p class="note">This sample deliberately includes a phrase that breaks the client\'s rules, so you can see the checks block it. Remove it, save, and the checks pass.</p>' : ""}
+    <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
+    <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
+      : `<span class="muted">Approved ${d.reviewed}. Included in the CSV export.</span><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
+  <section class="card"><h3>Checks</h3><ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul></section>
+  <div class="cols2"><section class="card"><h4>Shop preview</h4><div class="shop"><h3>${h(d.copy.title)}</h3><p class="lead">${h(d.copy.short_description)}</p>${toHtml(d.copy.description)}</div></section>
+  <section class="card"><h4>Google preview</h4><div class="serp"><span class="u">www.${domain}.co.uk › products</span><span class="t">${h(d.copy.meta_title.length > 63 ? d.copy.meta_title.slice(0, 62) + "…" : d.copy.meta_title)}</span><span class="d">${h(d.copy.meta_description.length > 163 ? d.copy.meta_description.slice(0, 162) + "…" : d.copy.meta_description)}</span></div></section></div>
+  ${p.drafts.length > 1 ? `<section class="card"><h4>History</h4><table><tr><th>Version</th><th>Status</th><th>Checks</th><th>Source</th><th>Created</th></tr>${p.drafts.map(x => `<tr><td>${x.version}</td><td>${x.status}</td><td>${x.result}</td><td>${x.source}${x.edited ? " (edited)" : ""}</td><td>${x.created}</td></tr>`).join("")}</table></section>` : ""}
+  </div></div>`;
+}
+
+function render() {
+  const hash = location.hash || "#/", m = hash.match(/^#\/p\/(\d+)/);
+  const p = m && state.products.find(x => x.id === +m[1]);
+  $("#app").innerHTML = hash === "#/new" ? newForm() : p ? productView(p) : home();
+  if (hash === "#/new") $("#newForm").onsubmit = e => {
+    e.preventDefault(); const f = new FormData(e.target);
+    const sku = f.get("sku").trim(); if (state.products.some(x => x.sku === sku)) { flash = ["That SKU already exists.", "err"]; return render(); }
+    const np = { brand: f.get("brand"), sku, name: f.get("name").trim(), facts: f.get("facts").trim(), id: state.products.length + 1, drafts: [] };
+    state.products.push(np); flash = ["Product added. Now press \"Write copy\".", "ok"]; location.hash = "#/p/" + np.id;
+  };
+  if (!p) return;
+  const gen = $("#genBtn"); if (gen) gen.onclick = async () => {
+    gen.disabled = true; gen.innerHTML = '<span class="spin"></span>Writing…';
+    try { flash = [await write(p), "ok"]; } catch (e) { flash = [e.message || "Something went wrong writing the copy.", "err"]; }
+    render();
+  };
+  const read = () => { const c = {}; for (const f of FIELDS) c[f] = $(`textarea[name=${f}]`).value.trim(); return c; };
+  const save = $("#saveBtn"); if (save) save.onclick = () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, true); flash = ["Changes saved and checked again.", "ok"]; render(); };
+  const appr = $("#approveBtn"); if (appr) appr.onclick = () => { for (const x of p.drafts) if (x.status === "approved") x.status = "replaced"; const cur = latest(p); cur.status = "approved"; cur.reviewed = now(); flash = ["Approved. It will be included in the next export to the shop.", "ok"]; render(); };
+  const rev = $("#reviseBtn"); if (rev) rev.onclick = () => { const cur = latest(p); addDraft(p, cur.copy, cur.source, true); flash = ["Opened a new draft for changes. The approved version stays live until this one is approved.", "ok"]; render(); };
+}
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+
+/* ---------- Export: CSV for WooCommerce's product importer ---------- */
+$("#exportLink").onclick = e => {
+  e.preventDefault();
+  const rows = [["SKU","Name","Short description","Description","Meta: _yoast_wpseo_title","Meta: _yoast_wpseo_metadesc"]];
+  for (const p of state.products) { const a = p.drafts.find(x => x.status === "approved"); if (a) rows.push([p.sku, a.copy.title, a.copy.short_description, toHtml(a.copy.description), a.copy.meta_title, a.copy.meta_description]); }
+  if (rows.length === 1) { flash = ["Nothing approved yet. Approve some copy first.", "err"]; return render(); }
+  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+  if (downloadsFn) { downloadsFn.save({ filename: "approved-product-copy.csv", data: csv }).catch(() => {}); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "approved-product-copy.csv"; document.body.appendChild(a); a.click(); a.remove();
+};
+
+/* ---------- "How this works" ---------- */
+(() => { const o = $("#howOverlay"), open = () => { o.classList.add("open"); $("#howClose").focus(); }, close = () => o.classList.remove("open");
+  $("#howBtn").onclick = open; $("#howClose").onclick = close; o.addEventListener("click", e => { if (e.target === o) close(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); }); })();
+
+render();
+// Live writing and downloads use the page's Claude capabilities when it's opened on claude.ai.
+(async () => { try { if (window.claude) sampleFn = await window.claude.use("sample"); } catch (e) { sampleFn = null; }
+               try { if (window.claude) downloadsFn = await window.claude.use("downloads"); } catch (e) { downloadsFn = null; }
+               render(); })();
+</script>
+</body>
+</html>

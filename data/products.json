@@ -1,0 +1,20 @@
+[
+  {
+    "brand": "fellside",
+    "sku": "FS-SCAF-JKT",
+    "name": "Scafell Insulated Jacket",
+    "facts": "Type: men's and women's insulated jacket\nInsulation: recycled synthetic, 100 g/m2\nOuter: water-resistant (not waterproof), packs into its own pocket\nWeight: 420 g (size M)\nPockets: two zipped hand pockets, one inside pocket\nSizes: XS to XXL\nCare: machine wash at 30°C\nColours: slate, moss, ember"
+  },
+  {
+    "brand": "marlow-pantry",
+    "sku": "MP-CHILLI-220",
+    "name": "Smoked Chilli Jam 220g",
+    "facts": "Size: 220 g jar\nIngredients: red peppers, sugar, cider vinegar, smoked chipotle chilli, garlic, mustard seeds, salt\nHeat: medium\nMade: in small batches in our Marlow kitchen\nAllergens: mustard\nSuitable for vegans\nServing ideas: cheeseboards, burgers, cold meats\nStorage: refrigerate after opening and use within 4 weeks"
+  },
+  {
+    "brand": "clearwell",
+    "sku": "CW-NIGHT-50",
+    "name": "Overnight Barrier Cream 50ml",
+    "facts": "Size: 50 ml\nKey ingredients: ceramides, 4% niacinamide, squalane\nFragrance-free\nSuitable for: dry and sensitive skin\nUse: apply in the evening after cleansing\nNot tested on animals\nMade in the UK"
+  }
+]
