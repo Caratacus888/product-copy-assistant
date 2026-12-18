@@ -85,8 +85,9 @@ $pid = (int)$product['id'];
     <?php if ($sent): ?>
     <section class="card">
       <h3><?= $sent['simulated'] ? 'Sent to the shop (simulated)' : 'Sent to the shop' ?></h3>
-      <p class="muted small"><?= $sent['simulated'] ? "No WooCommerce keys are set in .env, so this request was built and logged but not sent." : h($sent['response']) ?></p>
-      <div class="code"><?= h($sent['request']['method'] . ' ' . $sent['request']['url'] . "\n\n" . json_encode($sent['request']['body'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?></div>
+      <p class="muted small"><?= $sent['simulated'] ? "No WooCommerce keys are set in .env, so this request was built and logged but not sent. In the simulation, the three original sample products are already in the shop; imported and new products aren't." : h($sent['response']) ?></p>
+      <p class="small"><?= !empty($sent['request']['created']) ? '<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it.' : '<b>Existing product:</b> its title, descriptions and SEO fields are updated.' ?></p>
+      <div class="code"><?= h(($sent['request']['lookup'] ?? '') . "\n\n" . $sent['request']['method'] . ' ' . $sent['request']['url'] . "\n\n" . json_encode($sent['request']['body'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?></div>
     </section>
     <?php endif; ?>
 

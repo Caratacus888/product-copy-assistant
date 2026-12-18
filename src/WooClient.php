@@ -3,8 +3,14 @@ declare(strict_types=1);
 
 /**
  * Sends approved copy to a client's WooCommerce shop through its REST API.
+ *
+ * It looks the product up by SKU. If it exists, the copy is updated (PUT).
+ * If it doesn't, a new product is created as a hidden draft (POST), so the client
+ * can add the price, photos and stock in WooCommerce before publishing it.
+ *
  * Without WC_URL / WC_KEY / WC_SECRET in .env it runs as a simulation: it builds the
- * exact request and records it, but sends nothing.
+ * exact request and records it, but sends nothing. In the simulation, the SKUs passed
+ * as $simulatedShopSkus count as already being in the shop.
  */
 final class WooClient
 {
@@ -12,6 +18,7 @@ final class WooClient
         private ?string $baseUrl = null,
         private ?string $key = null,
         private ?string $secret = null,
+        private array $simulatedShopSkus = [],
     ) {}
 
     public function isLive(): bool
@@ -19,7 +26,7 @@ final class WooClient
         return $this->baseUrl && $this->key && $this->secret;
     }
 
-    /** The product update WooCommerce expects, including Yoast SEO fields. */
+    /** The copy WooCommerce expects, including Yoast SEO fields. */
     public static function payload(array $copy, callable $toHtml): array
     {
         return [
@@ -33,20 +40,34 @@ final class WooClient
         ];
     }
 
-    /** @return array{simulated: bool, method: string, url: string, body: array, response: string} */
-    public function updateBySku(string $sku, array $body, string $shopHint): array
+    /** Extra fields for a new product: it starts as a hidden draft. */
+    public static function newProduct(string $sku, array $body): array
+    {
+        return ['sku' => $sku, 'type' => 'simple', 'status' => 'draft'] + $body;
+    }
+
+    /**
+     * @return array{simulated: bool, created: bool, method: string, url: string, lookup: string, body: array, response: string}
+     */
+    public function send(string $sku, array $body, string $shopHint): array
     {
         if (!$this->isLive()) {
-            return ['simulated' => true, 'method' => 'PUT', 'url' => "https://$shopHint/wp-json/wc/v3/products/{id of SKU $sku}", 'body' => $body, 'response' => 'Not sent (simulation).'];
+            $base = "https://$shopHint/wp-json/wc/v3/products";
+            $exists = in_array($sku, $this->simulatedShopSkus, true);
+            return $exists
+                ? ['simulated' => true, 'created' => false, 'method' => 'PUT', 'url' => "$base/{id of SKU $sku}", 'lookup' => "GET $base?sku=$sku → found", 'body' => $body, 'response' => 'Not sent (simulation).']
+                : ['simulated' => true, 'created' => true, 'method' => 'POST', 'url' => $base, 'lookup' => "GET $base?sku=$sku → not found, so create it as a draft", 'body' => self::newProduct($sku, $body), 'response' => 'Not sent (simulation).'];
         }
         $base = rtrim((string)$this->baseUrl, '/') . '/wp-json/wc/v3/products';
         $found = $this->request('GET', $base . '?sku=' . rawurlencode($sku));
         $id = $found[0]['id'] ?? null;
-        if (!$id) {
-            throw new RuntimeException("No product with SKU $sku was found in the shop.");
+        if ($id) {
+            $res = $this->request('PUT', "$base/$id", $body);
+            return ['simulated' => false, 'created' => false, 'method' => 'PUT', 'url' => "$base/$id", 'lookup' => "GET $base?sku=$sku → found product $id", 'body' => $body, 'response' => 'Updated product ' . ($res['id'] ?? $id) . '.'];
         }
-        $res = $this->request('PUT', "$base/$id", $body);
-        return ['simulated' => false, 'method' => 'PUT', 'url' => "$base/$id", 'body' => $body, 'response' => 'Updated product ' . ($res['id'] ?? $id) . '.'];
+        $body = self::newProduct($sku, $body);
+        $res = $this->request('POST', $base, $body);
+        return ['simulated' => false, 'created' => true, 'method' => 'POST', 'url' => $base, 'lookup' => "GET $base?sku=$sku → not found", 'body' => $body, 'response' => 'Created draft product ' . ($res['id'] ?? '') . '.'];
     }
 
     private function request(string $method, string $url, ?array $body = null): array

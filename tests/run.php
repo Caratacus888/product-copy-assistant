@@ -108,9 +108,13 @@ $repo->clearChoice((int)$p['id']);
 $id = $repo->addDraft((int)$p['id'], $base, Checks::run($base, $mp, $jam), 'demo', false, 'punchy');
 $repo->setStatus($id, 'approved');
 test('approved copy appears in the export', count($repo->approved()) === 1);
-$sent = (new WooClient())->updateBySku('MP-CHILLI-220', WooClient::payload($base, 'toHtml'), 'www.marlowpantry.co.uk');
-test('without shop keys, sending is simulated', $sent['simulated'] && !str_contains(json_encode($sent), 'http' . 's://api'));
+$woo = new WooClient(null, null, null, ['MP-CHILLI-220']);
+$sent = $woo->send('MP-CHILLI-220', WooClient::payload($base, 'toHtml'), 'www.marlowpantry.co.uk');
+test('without shop keys, sending is simulated', $sent['simulated']);
+test('a product already in the shop is updated (PUT)', $sent['method'] === 'PUT' && !$sent['created']);
 test('the shop update includes the Yoast SEO fields', $sent['body']['meta_data'][0]['key'] === '_yoast_wpseo_title');
+$new = $woo->send('MP-NEW-1', WooClient::payload($base, 'toHtml'), 'www.marlowpantry.co.uk');
+test('a product not in the shop is created as a hidden draft (POST)', $new['method'] === 'POST' && $new['created'] && $new['body']['status'] === 'draft' && $new['body']['sku'] === 'MP-NEW-1');
 $bid = $repo->saveBrand(null, 'Tarn Coffee Roasters', 'Coffee', 'Friendly.', ['banned' => ['best'], 'banned_severity' => 'warn', 'banned_reason' => '', 'no_exclamation' => false, 'required_if_fact' => []]);
 test('a new client can be added', $repo->brand($bid)['slug'] === 'tarn-coffee-roasters');
 

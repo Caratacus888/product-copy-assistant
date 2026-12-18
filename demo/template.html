@@ -42,7 +42,7 @@
   <h4>Try it</h4>
   <ol>
     <li>Open <b>Overnight Barrier Cream</b> and press <b>Write copy</b>. Two versions appear: the descriptive one is blocked for a medical claim. Use it anyway, see the claim <b>highlighted</b>, then press <b>Suggest a fix</b> and <b>Approve</b>.</li>
-    <li>Press <b>Send to shop</b> to see the update it would send to the client's WooCommerce site.</li>
+    <li>Press <b>Send to shop</b> to see the update it would send to the client's WooCommerce site. Products that aren't in the shop yet are created as drafts.</li>
     <li>Go to <b>Import</b>, load the sample file of four products, write copy for all of them, and work through the review queue.</li>
     <li>In <b>Clients</b>, change a client's rules or add a new one. Drafts are re-checked straight away.</li>
     <li>Open <b>Data</b> for approval rates, the checks that fail most and an estimate of time saved.</li>
@@ -183,10 +183,15 @@ async function suggestFix(p) {
   addDraft(p, copy, d.source, { edited: true, variant: d.variant, note: "suggested fix" });
   return how + " Read it through, then approve.";
 }
+// In the simulation, the three original sample products are already in the client's shop; anything imported or added is new.
+const IN_SHOP = PRODUCTS.map(x => x.sku);
 function wooPayload(p, copy) {
-  return { method: "PUT", url: `https://www.${brand(p.brand).name.toLowerCase().replace(/[^a-z]/g, "")}.co.uk/wp-json/wc/v3/products/{id of SKU ${p.sku}}`,
-    body: { name: copy.title, short_description: copy.short_description, description: toHtml(copy.description),
-      meta_data: [{ key: "_yoast_wpseo_title", value: copy.meta_title }, { key: "_yoast_wpseo_metadesc", value: copy.meta_description }] } };
+  const base = `https://www.${brand(p.brand).name.toLowerCase().replace(/[^a-z]/g, "")}.co.uk/wp-json/wc/v3/products`;
+  const body = { name: copy.title, short_description: copy.short_description, description: toHtml(copy.description),
+    meta_data: [{ key: "_yoast_wpseo_title", value: copy.meta_title }, { key: "_yoast_wpseo_metadesc", value: copy.meta_description }] };
+  return IN_SHOP.includes(p.sku)
+    ? { created: false, lookup: `GET ${base}?sku=${p.sku} → found`, method: "PUT", url: `${base}/{id of SKU ${p.sku}}`, body }
+    : { created: true, lookup: `GET ${base}?sku=${p.sku} → not found, so create it as a draft`, method: "POST", url: base, body: { sku: p.sku, type: "simple", status: "draft", ...body } };
 }
 const reviewQueue = () => state.products.filter(p => p.choice || (latest(p) && latest(p).status === "draft"));
 const nextToReview = p => { const q = reviewQueue().filter(x => x.id !== p.id); return q.find(x => x.id > p.id) || q[0]; };
@@ -344,7 +349,7 @@ function productView(p) {
     <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea id="t-${f}" name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
     <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
       : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="exportBtn">Export CSV</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
-  ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this request goes to the client's WooCommerce site through its REST API. Here it's shown, not sent.</p><div class="code">${h(p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
+  ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this goes to the client's WooCommerce site through its REST API. Here it's shown, not sent. In this demo, the three original sample products are already in the shop; imported and new products aren't.</p><p class="small">${p.sent.payload.created ? "<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it." : "<b>Existing product:</b> its title, descriptions and SEO fields are updated."}</p><div class="code">${h(p.sent.payload.lookup + "\n\n" + p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
   <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && withTerms.length ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
     <ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul>
     ${withTerms.length ? `<h4>Where the problems are</h4>${withTerms.map(f => `<p class="small muted" style="margin:8px 0 0">${LABELS[f]}</p><div class="hl">${highlight(d.copy[f], flags)}</div>`).join("")}` : ""}</section>
@@ -417,7 +422,7 @@ function render() {
   on("#saveBtn", () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, { edited: true, variant: cur.variant }); flash = ["Changes saved and checked again.", "ok"]; render(); });
   on("#fixBtn", async e => { spin(e.currentTarget, "Fixing…"); try { flash = [await suggestFix(p), "ok"]; } catch (err) { flash = [err.message || "Couldn't suggest a fix.", "err"]; } render(); });
   on("#approveBtn", () => { for (const x of p.drafts) if (x.status === "approved") x.status = "replaced"; const cur = latest(p); cur.status = "approved"; cur.reviewed = now(); p.sent = null; const nx = nextToReview(p); flash = ["Approved." + (nx ? ` Next: ${nx.name}.` : " Nothing else waiting for review."), "ok"]; render(); });
-  on("#sendBtn", () => { p.sent = { at: now(), payload: wooPayload(p, latest(p).copy) }; flash = ["Sent to the shop (simulated). The request is shown below.", "ok"]; render(); });
+  on("#sendBtn", () => { p.sent = { at: now(), payload: wooPayload(p, latest(p).copy) }; flash = [p.sent.payload.created ? "Sent to the shop (simulated). It's not in the shop yet, so it was created as a draft product for the client to add a price and photos." : "Sent to the shop (simulated). Updated the existing product.", "ok"]; render(); });
   on("#exportBtn", exportCsv);
   on("#reviseBtn", () => { const cur = latest(p); addDraft(p, cur.copy, cur.source, { edited: true, variant: cur.variant, note: "changes after approval" }); flash = ["Opened a new draft for changes. The approved version stays live until this one is approved.", "ok"]; render(); });
 }

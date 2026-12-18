@@ -16,7 +16,7 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
    - **Fail (can't be approved):** prices or offers in the copy, the client's banned words (health claims for food, medical claims for skincare), a missing allergen mention when the facts list allergens, empty fields.
    - **Warn (a person decides):** numbers that aren't in the product facts (possible invented specs), SEO title over 60 characters, SEO description outside 70 to 160 characters, short description over 40 words, exclamation marks for brands that don't use them.
 4. **A person reviews.** They pick a version, see the problem words **highlighted** in the text, and can press **Suggest a fix** (Claude rewrites only the flagged sentences, then everything is checked again) or edit by hand. Copy that fails a check can't be approved. A review queue moves them from one product to the next, and every version is kept.
-5. **Out to the shop.** **Send to shop** updates the product in the client's WooCommerce store through its REST API, including the Yoast SEO title and description. Or export everything approved as a CSV that WooCommerce's product importer reads.
+5. **Out to the shop.** **Send to shop** finds the product in the client's WooCommerce store by SKU and updates it through the REST API, including the Yoast SEO title and description. If it isn't in the shop yet, it's created as a hidden draft for the client to add a price and photos. Or export everything approved as a CSV that WooCommerce's product importer reads.
 
 ## Features
 
@@ -27,7 +27,7 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 | **Highlight and fix** | Flagged words are marked in the text. Suggest a fix rewrites just those sentences. |
 | **Clients** | Add a client or change their voice and rules in the app. Waiting copy is re-checked straight away. |
 | **Data** | Approval rate, how often people edit AI copy, which checks fail most per client, which version gets picked, and an estimate of time saved (with its assumptions stated). |
-| **Send to shop** | Updates the WooCommerce product by SKU. Without shop keys it builds and logs the exact request but doesn't send it. |
+| **Send to shop** | Updates the WooCommerce product by SKU, or creates it as a hidden draft if it's new. Without shop keys it builds and logs the exact request but doesn't send it. |
 
 ## Example clients (fictional)
 
@@ -60,7 +60,7 @@ Settings in `.env`:
 php tests/run.php
 ```
 
-35 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
+37 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 
@@ -69,7 +69,7 @@ php tests/run.php
 - `src/Prompt.php` – builds the instructions from the client's brand profile, and reads Claude's JSON replies.
 - `src/Copywriter.php` – writes two versions and suggests fixes, with Claude or (in demo mode) the saved samples.
 - `src/ClaudeClient.php` – calls the Anthropic Messages API with PHP's cURL. The API key stays in `.env`, never in the code.
-- `src/WooClient.php` – finds a product by SKU and updates it through the WooCommerce REST API.
+- `src/WooClient.php` – finds a product by SKU and updates it through the WooCommerce REST API, or creates it as a draft.
 - `src/Importer.php` – reads and validates the product CSV.
 - `src/Repo.php` – database access with PDO and prepared statements. Works with MySQL or SQLite.
 - `public/index.php` – handles the form actions; `templates/` holds the pages. Output is escaped and forms use a CSRF token.

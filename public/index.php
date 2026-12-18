@@ -155,9 +155,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             case 'send':
                 if (!$current || $current['status'] !== 'approved') throw new RuntimeException('Approve the copy before sending it to the shop.');
-                $res = $shop->updateBySku($product['sku'], WooClient::payload($current['copy'], 'toHtml'), shopDomain($brand));
-                $repo->logShopUpdate($pid, (int)$current['id'], ['method' => $res['method'], 'url' => $res['url'], 'body' => $res['body']], $res['simulated'], $res['response']);
-                flash($res['simulated'] ? 'Sent to the shop (simulated). The request is shown below.' : 'Sent to the shop. ' . $res['response']);
+                $res = $shop->send($product['sku'], WooClient::payload($current['copy'], 'toHtml'), shopDomain($brand));
+                $repo->logShopUpdate($pid, (int)$current['id'], ['method' => $res['method'], 'url' => $res['url'], 'lookup' => $res['lookup'], 'created' => $res['created'], 'body' => $res['body']], $res['simulated'], $res['response']);
+                $what = $res['created'] ? 'Not in the shop yet, so it was created as a draft product for the client to add a price and photos.' : 'Updated the existing product.';
+                flash(($res['simulated'] ? 'Sent to the shop (simulated). ' : 'Sent to the shop. ') . $what);
                 break;
 
             case 'revise':
