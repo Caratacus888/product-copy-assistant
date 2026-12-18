@@ -77,7 +77,7 @@ a.btnlink{display:inline-block;font-weight:600;color:var(--brand);border:1px sol
   <div><h1><a href="#/">Product copy assistant</a></h1><p>AI writes product copy in each client's brand voice. Fixed checks and a person decide what goes live.</p></div>
   <nav><a href="#/">Products</a><a href="#/import">Import</a><a href="#/clients">Clients</a><a href="#/data">Data</a><a href="#/new">+ Add product</a><a href="#" id="exportLink">Export CSV</a><button class="howlink" id="howBtn" type="button">How this works</button></nav>
 </header>
-<div class="demo-note">Browser version of a PHP + MySQL app, built to show how an agency could add AI copywriting to its clients' online shops. The clients and products are fictional.</div>
+<div class="demo-note">Browser version of a PHP + MySQL app, built to show how an agency could add AI copywriting to its clients' online shops. The clients and products are fictional. <b id="liveStatus">Live AI: checking…</b></div>
 <main id="app"></main>
 
 <div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle"><div class="modal">
@@ -187,11 +187,12 @@ function rulesText(b) {
     + "- If a fact is unclear or missing, leave it out rather than guessing.\n";
 }
 const FIELD_SPEC = '{"title": "product title, as given or lightly tidied", "short_description": "one or two sentences, under 40 words, for product cards", "description": "one or two short paragraphs, then 4 to 6 bullet points each starting with \'- \', separated by line breaks", "meta_title": "SEO page title, 60 characters or fewer, ending with | BRAND", "meta_description": "SEO description, 70 to 155 characters"}';
-function writePrompt(b, p) {
+function writePrompt(b, p, prev) {
   return `You write product copy for ${b.name}, a ${b.sector} business, for their online shop.\n\nBrand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
     + "Write TWO versions in the brand voice: \"descriptive\" (fuller, paints a picture of using it) and \"punchy\" (shorter sentences, more direct).\n"
     + `Reply with ONLY a JSON object: {"descriptive": ${FIELD_SPEC.replace("BRAND", b.name)}, "punchy": { same fields }}\n\n`
-    + `Product: ${p.name}\n\nProduct facts:\n${p.facts}`;
+    + `Product: ${p.name}\n\nProduct facts:\n${p.facts}`
+    + (prev ? `\n\nThe reviewer rejected this earlier version. Take a clearly different approach (new opening, different angle and wording), still following every rule:\n${prev.short_description}\n${prev.description}` : "");
 }
 function fixPrompt(b, p, bad, problems) {
   return `You are editing product copy for ${b.name}. Brand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
@@ -209,12 +210,13 @@ function addDraft(p, copy, source, opts = {}) {
 }
 function clean(c) { const o = {}; for (const f of FIELDS) o[f] = String(c?.[f] ?? "").trim(); return o; }
 async function write(p, preferLive) {
-  const b = brand(p.brand);
+  const b = brand(p.brand), prev = latest(p)?.copy;
   let variants, source;
   if (DEMO[p.sku] && !(preferLive && sampleFn)) { variants = DEMO[p.sku]; source = "demo"; }
-  else if (sampleFn) { const res = await sampleFn.json(writePrompt(b, p), { modelTier: "default" }); variants = { descriptive: clean(res?.descriptive), punchy: clean(res?.punchy) }; source = "claude"; }
+  else if (sampleFn) { const res = await sampleFn.json(writePrompt(b, p, preferLive ? prev : null), { modelTier: "default" }); variants = { descriptive: clean(res?.descriptive), punchy: clean(res?.punchy) }; source = "claude"; }
   else throw new Error("Live writing needs this page to be opened on claude.ai. The sample products still work.");
   const cur = latest(p); if (cur && cur.status === "draft") cur.status = "rejected";
+  p.repeat = source === "demo" && !!preferLive;
   p.choice = { source, variants: Object.fromEntries(Object.entries(variants).map(([k, c]) => { const checks = runChecks(c, b, p.facts); return [k, { copy: clean(c), checks, result: overall(checks) }]; })) };
 }
 function choose(p, key) { const v = p.choice.variants[key]; addDraft(p, v.copy, p.choice.source, { variant: key }); p.choice = null; }
@@ -465,7 +467,7 @@ function render() {
   };
   if (!p) return;
   document.querySelectorAll("[data-choose]").forEach(btn => btn.onclick = () => { choose(p, btn.dataset.choose); flash = [`Using the ${VARIANTS[btn.dataset.choose].toLowerCase()} version. Edit it if you like, then approve.`, "ok"]; render(); });
-  on("#genBtn", async e => { spin(e.currentTarget, "Writing…"); try { await write(p, !!latest(p)); flash = ["Two versions written. Pick one.", "ok"]; } catch (err) { flash = [err.message || "Something went wrong writing the copy.", "err"]; } render(); });
+  on("#genBtn", async e => { spin(e.currentTarget, "Writing…"); try { await write(p, !!latest(p)); flash = p.repeat ? ["Live AI isn't available here, so these are the same saved sample versions. Rewriting gives new copy when the page is opened on claude.ai.", "err"] : [p.choice.source === "claude" ? "Claude wrote two new versions. Pick one." : "Two versions loaded. Pick one.", "ok"]; } catch (err) { flash = [err.message || "Something went wrong writing the copy.", "err"]; } render(); });
   const read = () => { const c = {}; for (const f of FIELDS) c[f] = $("#t-" + f).value.trim(); return c; };
   on("#saveBtn", () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, { edited: true, variant: cur.variant }); flash = ["Changes saved and checked again.", "ok"]; render(); });
   on("#fixBtn", async e => { spin(e.currentTarget, "Fixing…"); try { flash = [await suggestFix(p), "ok"]; } catch (err) { flash = [err.message || "Couldn't suggest a fix.", "err"]; } render(); });
@@ -495,6 +497,7 @@ render();
 // Live writing and downloads use the page's Claude capabilities when it's opened on claude.ai.
 (async () => { try { if (window.claude) sampleFn = await window.claude.use("sample"); } catch (e) { sampleFn = null; }
                try { if (window.claude) downloadsFn = await window.claude.use("downloads"); } catch (e) { downloadsFn = null; }
+               $("#liveStatus").textContent = sampleFn ? "Live AI: on" : "Live AI: off (sample copy only)";
                if (!busy) render(); })();
 }
 </script>

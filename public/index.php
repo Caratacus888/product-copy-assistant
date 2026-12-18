@@ -15,9 +15,9 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $check = fn(array $copy, array $brand, array $product) => Checks::run($copy, $brand, $product['facts']);
 
 /** Ask the AI (or the saved samples) for two versions and store them for a person to pick. */
-$writeFor = function (array $product, bool $preferLive = false) use ($repo, $writer, $check): string {
+$writeFor = function (array $product, ?array $previous = null) use ($repo, $writer, $check): array {
     $brand = $repo->brand((int)$product['brand_id']);
-    $res = $writer->write($product, $brand, $preferLive);
+    $res = $writer->write($product, $brand, $previous);
     $variants = [];
     foreach ($res['variants'] as $key => $copy) {
         $checks = $check($copy, $brand, $product);
@@ -26,7 +26,7 @@ $writeFor = function (array $product, bool $preferLive = false) use ($repo, $wri
     $current = $repo->drafts((int)$product['id'])[0] ?? null;
     if ($current && $current['status'] === 'draft') $repo->setStatus((int)$current['id'], 'rejected');
     $repo->setChoice((int)$product['id'], $res['source'], $variants);
-    return $res['source'];
+    return $res;
 };
 
 // ---------- Actions (POST) ----------
@@ -114,8 +114,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         switch ($action) {
             case 'generate':
-                $src = $writeFor($product, (bool)$current);
-                flash($src === 'claude' ? 'Claude wrote two versions. Pick one.' : 'Loaded two saved sample versions (demo mode). Pick one.');
+                $res = $writeFor($product, $current['copy'] ?? null);
+                if ($res['repeat']) flash('No API key is set, so these are the same saved sample versions. Add ANTHROPIC_API_KEY to .env to get new copy when rewriting.', 'err');
+                else flash($res['source'] === 'claude' ? 'Claude wrote two new versions. Pick one.' : 'Loaded two saved sample versions (demo mode). Pick one.');
                 break;
 
             case 'choose':

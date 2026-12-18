@@ -17,18 +17,22 @@ final class Copywriter
         return $this->claude !== null;
     }
 
-    /** @return array{variants: array{descriptive: array, punchy: array}, source: string} */
-    public function write(array $product, array $brand, bool $preferLive = false): array
+    /**
+     * @param array|null $previous the rejected copy, when rewriting
+     * @return array{variants: array{descriptive: array, punchy: array}, source: string, repeat: bool}
+     */
+    public function write(array $product, array $brand, ?array $previous = null): array
     {
         $demo = json_decode((string)file_get_contents($this->demoFile), true);
-        if (isset($demo[$product['sku']]) && !($preferLive && $this->claude)) {
-            return ['variants' => $demo[$product['sku']], 'source' => 'demo'];
+        if (isset($demo[$product['sku']]) && !($previous && $this->claude)) {
+            // repeat = a rewrite was asked for, but without an API key only the saved samples exist
+            return ['variants' => $demo[$product['sku']], 'source' => 'demo', 'repeat' => (bool)$previous];
         }
         if (!$this->claude) {
             throw new RuntimeException('Demo mode only has saved copy for the sample products. Add an ANTHROPIC_API_KEY to .env to write copy for new products.');
         }
-        $reply = $this->claude->complete(Prompt::system($brand), Prompt::user($product['name'], $product['facts']));
-        return ['variants' => Prompt::parseVariants($reply), 'source' => 'claude'];
+        $reply = $this->claude->complete(Prompt::system($brand), Prompt::user($product['name'], $product['facts'], $previous));
+        return ['variants' => Prompt::parseVariants($reply), 'source' => 'claude', 'repeat' => false];
     }
 
     /**

@@ -36,9 +36,15 @@ final class Prompt
             . "Reply with ONLY a JSON object: {\"descriptive\": $fields, \"punchy\": { same fields }}";
     }
 
-    public static function user(string $name, string $facts): string
+    public static function user(string $name, string $facts, ?array $previous = null): string
     {
-        return "Product: {$name}\n\nProduct facts:\n{$facts}";
+        $text = "Product: {$name}\n\nProduct facts:\n{$facts}";
+        if ($previous) {
+            // A rewrite: ask for a clearly different take, so "Reject and rewrite" gives something new
+            $text .= "\n\nThe reviewer rejected this earlier version. Take a clearly different approach (new opening, different angle and wording), still following every rule:\n"
+                . $previous['short_description'] . "\n" . $previous['description'];
+        }
+        return $text;
     }
 
     /** Instructions for rewriting only the sentences the checks flagged. */
