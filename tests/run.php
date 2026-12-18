@@ -2,9 +2,9 @@
 declare(strict_types=1);
 
 // Run with: php tests/run.php   (no frameworks needed)
-require dirname(__DIR__) . '/src/Checks.php';
-require dirname(__DIR__) . '/src/Prompt.php';
-require dirname(__DIR__) . '/src/Repo.php';
+$src = dirname(__DIR__) . '/src';
+foreach (['Checks', 'Prompt', 'Repo', 'Highlight', 'Importer', 'Copywriter', 'ClaudeClient', 'WooClient'] as $c) require "$src/$c.php";
+require "$src/helpers.php";
 
 $pass = 0; $fail = 0;
 function test(string $name, bool $ok): void
@@ -24,18 +24,24 @@ $brands = array_column(json_decode(file_get_contents("$data/brands.json"), true)
 $products = array_column(json_decode(file_get_contents("$data/products.json"), true), null, 'sku');
 $demo = json_decode(file_get_contents("$data/demo_replies.json"), true);
 
-echo "Sample products give the expected overall result\n";
-$expected = ['FS-SCAF-JKT' => 'warn', 'MP-CHILLI-220' => 'pass', 'CW-NIGHT-50' => 'fail'];
+echo "Sample products give the expected results\n";
+$expected = [
+    'FS-SCAF-JKT' => ['descriptive' => 'warn', 'punchy' => 'pass'],
+    'MP-CHILLI-220' => ['descriptive' => 'pass', 'punchy' => 'pass'],
+    'CW-NIGHT-50' => ['descriptive' => 'fail', 'punchy' => 'pass'],
+];
 foreach ($expected as $sku => $want) {
     $p = $products[$sku];
-    $got = Checks::overall(Checks::run($demo[$sku], $brands[$p['brand']], $p['facts']));
-    test("$sku → $want (got $got)", $got === $want);
+    foreach ($want as $v => $res) {
+        $got = Checks::overall(Checks::run($demo[$sku][$v], $brands[$p['brand']], $p['facts']));
+        test("$sku $v → $res (got $got)", $got === $res);
+    }
 }
 
 echo "Individual rules\n";
 $fs = $brands['fellside']; $mp = $brands['marlow-pantry']; $cw = $brands['clearwell'];
 $jacket = $products['FS-SCAF-JKT']['facts']; $jam = $products['MP-CHILLI-220']['facts']; $cream = $products['CW-NIGHT-50']['facts'];
-$base = $demo['MP-CHILLI-220'];
+$base = $demo['MP-CHILLI-220']['descriptive'];
 
 $c = $base; $c['description'] .= "\nNow only £4.50.";
 test('a price in the copy fails', status(Checks::run($c, $mp, $jam), 'no_price') === 'fail');
@@ -46,36 +52,67 @@ test('a health claim fails for the food brand', status(Checks::run($c, $mp, $jam
 $c = $base; $c['description'] = str_replace('- Allergens: contains mustard', '', $c['description']);
 test('missing allergens fails when the facts list them', status(Checks::run($c, $mp, $jam), 'required_allergens') === 'fail');
 
-$c = $demo['FS-SCAF-JKT']; $c['short_description'] = 'The ultimate jacket.';
+$c = $demo['FS-SCAF-JKT']['descriptive']; $c['short_description'] = 'The ultimate jacket.';
 test('a hype word only warns for the outdoor brand', status(Checks::run($c, $fs, $jacket), 'banned') === 'warn');
 
-$c = $demo['FS-SCAF-JKT']; $c['description'] .= "\n- Rated to -10°C";
+$c = $demo['FS-SCAF-JKT']['descriptive']; $c['description'] .= "\n- Rated to -10°C";
 test('a number not in the facts is flagged', status(Checks::run($c, $fs, $jacket), 'facts') === 'warn');
-
-$c = $demo['CW-NIGHT-50']; $c['description'] = str_replace(' It also helps treat eczema-prone skin.', '', $c['description']);
-test('removing the medical claim lets the skincare copy pass', Checks::canApprove(Checks::run($c, $cw, $cream)));
 
 $c = $base; $c['meta_title'] = '';
 test('an empty field fails', status(Checks::run($c, $mp, $jam), 'complete') === 'fail');
 
 test('"wholesale" is not mistaken for "sale"', status(Checks::run(['description' => 'Available wholesale'] + $base, $mp, $jam), 'no_price') === 'pass');
 
-echo "Reading the AI's reply\n";
-$parsed = Prompt::parse("Here you go:\n```json\n" . json_encode($base) . "\n```");
-test('JSON inside code fences is read correctly', $parsed['title'] === $base['title']);
-$threw = false; try { Prompt::parse('Sorry, I can\'t help with that.'); } catch (RuntimeException) { $threw = true; }
-test('a reply with no JSON is rejected, not saved', $threw);
-test('the prompt includes the client\'s blocked words', str_contains(Prompt::system($cw), 'eczema'));
-test('the prompt tells the AI to use only the facts', str_contains(Prompt::system($fs), 'Use ONLY the product facts'));
+echo "Highlighting and fixing\n";
+$bad = $demo['CW-NIGHT-50']['descriptive'];
+$checks = Checks::run($bad, $cw, $cream);
+$flags = Highlight::flags($checks);
+test('the flagged words are found', array_column($flags, 't') === ['treat', 'eczema']);
+test('they are highlighted in the text', str_contains(Highlight::html($bad['description'], $flags), '<mark class="fail">treat</mark>'));
+$off = Highlight::offending($bad, $flags);
+test('only the one offending sentence is picked out', count($off) === 1 && $off[0]['text'] === 'It also helps treat eczema-prone skin.');
+$writer = new Copywriter(null, "$data/demo_replies.json");
+$fixed = $writer->fix($products['CW-NIGHT-50'], $cw, ['copy' => $bad, 'checks' => $checks])['copy'];
+test('suggest a fix (demo mode) removes it and the copy then passes', Checks::canApprove(Checks::run($fixed, $cw, $cream)) && !str_contains($fixed['description'], 'eczema'));
+test('the rest of the description is kept', str_contains($fixed['description'], 'squalane to leave it soft'));
+$rewritten = Highlight::apply($bad, [['original' => 'It also helps treat eczema-prone skin.', 'replacement' => 'It suits dry and sensitive skin.']]);
+test("Claude's rewrite is put in place of the sentence", str_contains($rewritten['description'], 'It suits dry and sensitive skin.'));
 
-echo "Database\n";
+echo "Reading the AI's replies\n";
+$reply = "Here you go:\n```json\n" . json_encode($demo['MP-CHILLI-220']) . "\n```";
+$v = Prompt::parseVariants($reply);
+test('both versions are read from a fenced JSON reply', $v['punchy']['title'] === $demo['MP-CHILLI-220']['punchy']['title']);
+$threw = false; try { Prompt::parseVariants('{"descriptive": {}}'); } catch (RuntimeException) { $threw = true; }
+test('a reply missing a version is rejected', $threw);
+$threw = false; try { Prompt::parseVariants('Sorry, I can\'t help with that.'); } catch (RuntimeException) { $threw = true; }
+test('a reply with no JSON is rejected, not saved', $threw);
+test('fixes are read from the reply', Prompt::parseFixes('{"fixes":[{"original":"a","replacement":"b"}]}') === [['original' => 'a', 'replacement' => 'b']]);
+test("the prompt includes the client's blocked words", str_contains(Prompt::system($cw), 'eczema'));
+test('the prompt tells the AI to use only the facts', str_contains(Prompt::system($fs), 'Use ONLY the product facts'));
+$threw = false; try { $writer->write(['sku' => 'NEW-1', 'name' => 'x', 'facts' => 'y'], $fs); } catch (RuntimeException) { $threw = true; }
+test('demo mode refuses new products instead of inventing copy', $threw);
+
+echo "Database, import and shop\n";
 $repo = Repo::connect('sqlite::memory:');
 $repo->seed($data);
 test('three clients and three products are loaded', count($repo->brands()) === 3 && count($repo->productList()) === 3);
+$rows = Importer::prepare(file_get_contents("$data/sample-batch.csv"), $repo);
+test('the sample CSV gives 4 ready rows', count($rows) === 4 && !array_filter(array_column($rows, 'problem')));
+test('facts separated by | become one per line', substr_count($rows[0]['facts'], "\n") === 4);
+$rows2 = Importer::prepare("client,sku,name,facts\nNobody Ltd,X1,Thing,Size: 1\nFellside Outdoor,FS-SCAF-JKT,Dup,Size: 1\n", $repo);
+test('unknown clients and duplicate SKUs are flagged', $rows2[0]['problem'] !== '' && $rows2[1]['problem'] === 'SKU already exists');
 $p = $repo->productList()[0];
-$id = $repo->addDraft((int)$p['id'], $base, Checks::run($base, $mp, $jam), 'demo');
+$repo->setChoice((int)$p['id'], 'demo', ['descriptive' => ['copy' => $base], 'punchy' => ['copy' => $base]]);
+test('a product with versions to pick is in the review queue', count($repo->reviewQueue()) === 1);
+$repo->clearChoice((int)$p['id']);
+$id = $repo->addDraft((int)$p['id'], $base, Checks::run($base, $mp, $jam), 'demo', false, 'punchy');
 $repo->setStatus($id, 'approved');
 test('approved copy appears in the export', count($repo->approved()) === 1);
+$sent = (new WooClient())->updateBySku('MP-CHILLI-220', WooClient::payload($base, 'toHtml'), 'www.marlowpantry.co.uk');
+test('without shop keys, sending is simulated', $sent['simulated'] && !str_contains(json_encode($sent), 'http' . 's://api'));
+test('the shop update includes the Yoast SEO fields', $sent['body']['meta_data'][0]['key'] === '_yoast_wpseo_title');
+$bid = $repo->saveBrand(null, 'Tarn Coffee Roasters', 'Coffee', 'Friendly.', ['banned' => ['best'], 'banned_severity' => 'warn', 'banned_reason' => '', 'no_exclamation' => false, 'required_if_fact' => []]);
+test('a new client can be added', $repo->brand($bid)['slug'] === 'tarn-coffee-roasters');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);

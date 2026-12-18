@@ -1,23 +1,114 @@
 {
   "FS-SCAF-JKT": {
-    "title": "Scafell Insulated Jacket",
-    "short_description": "A light, packable insulated jacket for cold starts, summit breaks and chilly evenings, filled with recycled synthetic insulation.",
-    "description": "Some days on the fells start cold and stay that way. The Scafell is the layer you pull on at the car park, at the top, or when the wind picks up on the way down. Its recycled synthetic insulation keeps you warm without the bulk, and it packs into its own pocket when you don't need it.\n\nThe outer is water-resistant, so it shrugs off a light shower, but pair it with a waterproof shell for proper rain.\n\n- Recycled synthetic insulation, 100 g/m2\n- Water-resistant outer that packs into its own pocket\n- Weighs 420 g in size M\n- Two zipped hand pockets and an inside pocket\n- Sizes XS to XXL in slate, moss and ember\n- Machine washable at 30°C",
-    "meta_title": "Scafell Insulated Jacket | Recycled Insulation | Fellside Outdoor",
-    "meta_description": "A light, packable insulated jacket with recycled synthetic insulation and a water-resistant outer. Sizes XS to XXL in three colours."
+    "descriptive": {
+      "title": "Scafell Insulated Jacket",
+      "short_description": "A light, packable insulated jacket for cold starts, summit breaks and chilly evenings, filled with recycled synthetic insulation.",
+      "description": "Some days on the fells start cold and stay that way. The Scafell is the layer you pull on at the car park, at the top, or when the wind picks up on the way down. Its recycled synthetic insulation keeps you warm without the bulk, and it packs into its own pocket when you don't need it.\n\nThe outer is water-resistant, so it shrugs off a light shower, but pair it with a waterproof shell for proper rain.\n\n- Recycled synthetic insulation, 100 g/m2\n- Water-resistant outer that packs into its own pocket\n- Weighs 420 g in size M\n- Two zipped hand pockets and an inside pocket\n- Sizes XS to XXL in slate, moss and ember\n- Machine washable at 30°C",
+      "meta_title": "Scafell Insulated Jacket | Recycled Insulation | Fellside Outdoor",
+      "meta_description": "A light, packable insulated jacket with recycled synthetic insulation and a water-resistant outer. Sizes XS to XXL in three colours."
+    },
+    "punchy": {
+      "title": "Scafell Insulated Jacket",
+      "short_description": "Warm when it's cold, packed away when it isn't. Recycled synthetic insulation in a jacket that fits in its own pocket.",
+      "description": "Pull it on at the car park. Stuff it in your pocket on the climb. Pull it back on at the top.\n\nThe Scafell keeps you warm with recycled synthetic insulation and handles a passing shower with its water-resistant outer. For proper rain, wear a waterproof over it.\n\n- 100 g/m2 recycled synthetic insulation\n- Water-resistant, packs into its own pocket\n- 420 g in size M\n- Two zipped hand pockets and an inside pocket\n- XS to XXL",
+      "meta_title": "Scafell Insulated Jacket | Fellside Outdoor",
+      "meta_description": "Recycled synthetic insulation, a water-resistant outer and a pocket it packs into. The warm layer for cold days on the fells."
+    }
   },
   "MP-CHILLI-220": {
-    "title": "Smoked Chilli Jam 220g",
-    "short_description": "A sticky, sweet and smoky chilli jam with a medium kick, made in small batches in our Marlow kitchen.",
-    "description": "Sweet red peppers meet smoked chipotle chilli in this rich, glossy jam. It starts sweet, then the smoke and a gentle medium heat come through, with a tang of cider vinegar to finish. We make it in small batches in our Marlow kitchen.\n\nSpoon it onto a cheeseboard, add it to a burger, or serve it with cold meats.\n\n- Medium heat with a smoky chipotle finish\n- Made in small batches in Marlow\n- Suitable for vegans\n- 220 g jar\n- Allergens: contains mustard\n- Refrigerate after opening and use within 4 weeks",
-    "meta_title": "Smoked Chilli Jam 220g | Marlow Pantry",
-    "meta_description": "Sweet, smoky chilli jam with a medium kick, made in small batches in Marlow. Perfect with cheese, burgers and cold meats. Vegan."
+    "descriptive": {
+      "title": "Smoked Chilli Jam 220g",
+      "short_description": "A sticky, sweet and smoky chilli jam with a medium kick, made in small batches in our Marlow kitchen.",
+      "description": "Sweet red peppers meet smoked chipotle chilli in this rich, glossy jam. It starts sweet, then the smoke and a gentle medium heat come through, with a tang of cider vinegar to finish. We make it in small batches in our Marlow kitchen.\n\nSpoon it onto a cheeseboard, add it to a burger, or serve it with cold meats.\n\n- Medium heat with a smoky chipotle finish\n- Made in small batches in Marlow\n- Suitable for vegans\n- 220 g jar\n- Allergens: contains mustard\n- Refrigerate after opening and use within 4 weeks",
+      "meta_title": "Smoked Chilli Jam 220g | Marlow Pantry",
+      "meta_description": "Sweet, smoky chilli jam with a medium kick, made in small batches in Marlow. Perfect with cheese, burgers and cold meats. Vegan."
+    },
+    "punchy": {
+      "title": "Smoked Chilli Jam 220g",
+      "short_description": "Sweet, smoky and sticky, with a medium kick. Made in small batches in Marlow.",
+      "description": "Sweet peppers. Smoked chipotle. A medium kick that builds.\n\nIt's the jar that makes a cheeseboard, a burger or a plate of cold meats better.\n\n- Medium heat, smoky finish\n- Small-batch, made in Marlow\n- Vegan\n- 220 g jar\n- Allergens: contains mustard",
+      "meta_title": "Smoked Chilli Jam 220g | Marlow Pantry",
+      "meta_description": "Sweet, smoky small-batch chilli jam with a medium kick. Made in Marlow. Brilliant with cheese, burgers and cold meats."
+    }
   },
   "CW-NIGHT-50": {
-    "title": "Overnight Barrier Cream 50ml",
-    "short_description": "A rich, fragrance-free night cream with ceramides, niacinamide and squalane for dry and sensitive skin.",
-    "description": "Your skin does a lot of its recovering overnight. This rich, fragrance-free cream supports it with ceramides to help keep moisture in, 4% niacinamide to even out the look of your skin, and squalane to leave it soft and comfortable by morning. It also helps treat eczema-prone skin.\n\nSmooth a small amount over your face in the evening, after cleansing.\n\n- Ceramides, 4% niacinamide and squalane\n- Fragrance-free and suitable for dry and sensitive skin\n- 50 ml\n- Not tested on animals\n- Made in the UK",
-    "meta_title": "Overnight Barrier Cream 50ml | Clearwell Skin",
-    "meta_description": "A fragrance-free night cream with ceramides, 4% niacinamide and squalane for dry and sensitive skin. Not tested on animals."
+    "descriptive": {
+      "title": "Overnight Barrier Cream 50ml",
+      "short_description": "A rich, fragrance-free night cream with ceramides, niacinamide and squalane for dry and sensitive skin.",
+      "description": "Your skin does a lot of its recovering overnight. This rich, fragrance-free cream supports it with ceramides to help keep moisture in, 4% niacinamide to even out the look of your skin, and squalane to leave it soft and comfortable by morning. It also helps treat eczema-prone skin.\n\nSmooth a small amount over your face in the evening, after cleansing.\n\n- Ceramides, 4% niacinamide and squalane\n- Fragrance-free and suitable for dry and sensitive skin\n- 50 ml\n- Not tested on animals\n- Made in the UK",
+      "meta_title": "Overnight Barrier Cream 50ml | Clearwell Skin",
+      "meta_description": "A fragrance-free night cream with ceramides, 4% niacinamide and squalane for dry and sensitive skin. Not tested on animals."
+    },
+    "punchy": {
+      "title": "Overnight Barrier Cream 50ml",
+      "short_description": "A rich, fragrance-free night cream for dry and sensitive skin.",
+      "description": "Put it on before bed. Wake up to skin that feels soft and comfortable.\n\nCeramides help keep moisture in, 4% niacinamide evens out the look of your skin, and squalane leaves it smooth.\n\n- Ceramides, 4% niacinamide, squalane\n- Fragrance-free\n- For dry and sensitive skin\n- 50 ml\n- Not tested on animals",
+      "meta_title": "Overnight Barrier Cream 50ml | Clearwell Skin",
+      "meta_description": "Fragrance-free night cream with ceramides, 4% niacinamide and squalane, for dry and sensitive skin. Not tested on animals."
+    }
+  },
+  "FS-HELV-HAT": {
+    "descriptive": {
+      "title": "Helvellyn Wool Beanie",
+      "short_description": "A warm British wool beanie with a soft fleece band around the ears, for cold mornings and windy tops.",
+      "description": "When the wind comes over the ridge, your ears feel it first. The Helvellyn is knitted from British wool, with a soft fleece band inside where it matters most.\n\nOne size, easy to stuff in a pocket, and made to last for many winters.\n\n- 100% British wool\n- Fleece band around the ears\n- One size\n- Heather, charcoal or mustard\n- Hand wash cold",
+      "meta_title": "Helvellyn Wool Beanie | Fellside Outdoor",
+      "meta_description": "A warm beanie knitted from British wool, with a soft fleece band around the ears. One size, in heather, charcoal or mustard."
+    },
+    "punchy": {
+      "title": "Helvellyn Wool Beanie",
+      "short_description": "British wool outside, soft fleece over your ears. Warm when the wind picks up.",
+      "description": "Cold ears ruin a good walk. This fixes that.\n\n- 100% British wool\n- Fleece band around the ears\n- One size\n- Heather, charcoal or mustard\n- Hand wash cold",
+      "meta_title": "Helvellyn Wool Beanie | Fellside Outdoor",
+      "meta_description": "British wool beanie with a fleece ear band. One size, three colours. Warm, simple and made for windy days on the fells."
+    }
+  },
+  "FS-RIDGE-SOCK": {
+    "descriptive": {
+      "title": "Ridgeline Walking Socks (2 pack)",
+      "short_description": "Merino wool blend walking socks with a padded heel and toe, for long days and steep paths. Two pairs in a pack.",
+      "description": "Good socks are the difference between a great walk and a sore one. The Ridgeline is knitted from a merino wool blend, with extra padding at the heel and toe where boots rub most.\n\nThey come as two pairs, so there's always a fresh set for day two.\n\n- Merino wool blend\n- Padded heel and toe\n- Sizes 4-6, 7-9 and 10-12\n- 2 pairs per pack\n- Machine wash at 30°C",
+      "meta_title": "Ridgeline Walking Socks, 2 Pack | Fellside Outdoor",
+      "meta_description": "Merino wool blend walking socks with a padded heel and toe. Two pairs per pack, in sizes 4-6, 7-9 and 10-12."
+    },
+    "punchy": {
+      "title": "Ridgeline Walking Socks (2 pack)",
+      "short_description": "The ultimate walking socks: merino blend, padded where boots rub, two pairs per pack.",
+      "description": "Padded heel. Padded toe. Merino blend. Your feet will notice.\n\n- Merino wool blend\n- Padded heel and toe\n- Sizes 4-6, 7-9, 10-12\n- 2 pairs\n- Machine wash at 30°C",
+      "meta_title": "Ridgeline Walking Socks, 2 Pack | Fellside Outdoor",
+      "meta_description": "Merino blend walking socks, padded at the heel and toe. Two pairs per pack in three sizes. Made for long days out."
+    }
+  },
+  "MP-SHORT-200": {
+    "descriptive": {
+      "title": "Lemon & Thyme Shortbread 200g",
+      "short_description": "Buttery shortbread with bright lemon zest and a hint of thyme, baked by hand in our Marlow kitchen.",
+      "description": "Proper buttery shortbread, short and crumbly, lifted with fresh lemon zest and a gentle, savoury note of thyme. We bake every batch by hand in our Marlow kitchen.\n\nLovely with a pot of tea, after dinner, or tucked into a hamper.\n\n- Butter shortbread with lemon zest and thyme\n- Baked by hand in Marlow\n- 200 g box\n- Allergens: contains wheat (gluten) and milk\n- Best enjoyed within 6 weeks",
+      "meta_title": "Lemon & Thyme Shortbread 200g | Marlow Pantry",
+      "meta_description": "Buttery, crumbly shortbread with lemon zest and thyme, baked by hand in Marlow. Lovely with tea, after dinner or in a hamper."
+    },
+    "punchy": {
+      "title": "Lemon & Thyme Shortbread 200g",
+      "short_description": "Buttery, crumbly and bright with lemon. A little thyme makes it something special.",
+      "description": "Butter. Lemon. A whisper of thyme. Baked by hand in Marlow.\n\n- Short, crumbly butter shortbread\n- Fresh lemon zest and thyme\n- 200 g box\n- Allergens: wheat (gluten), milk\n- Best within 6 weeks",
+      "meta_title": "Lemon & Thyme Shortbread 200g | Marlow Pantry",
+      "meta_description": "Hand-baked butter shortbread with lemon zest and thyme, from our Marlow kitchen. Perfect with tea or in a hamper."
+    }
+  },
+  "CW-CLEANSE-150": {
+    "descriptive": {
+      "title": "Daily Gentle Cleanser 150ml",
+      "short_description": "A soft, fragrance-free cream cleanser with oat extract and ceramides, gentle enough for every skin type.",
+      "description": "A cleanser should leave your skin clean and comfortable, not tight. This cream cleanser uses glycerin to keep skin soft, oat extract to soothe the feel of it, and ceramides to help protect its natural barrier.\n\nMassage onto damp skin morning and evening, then rinse.\n\n- Glycerin, oat extract and ceramides\n- Fragrance-free\n- Suitable for all skin types, including sensitive\n- 150 ml\n- Not tested on animals",
+      "meta_title": "Daily Gentle Cleanser 150ml | Clearwell Skin",
+      "meta_description": "A fragrance-free cream cleanser with glycerin, oat extract and ceramides. Gentle enough for all skin types, including sensitive."
+    },
+    "punchy": {
+      "title": "Daily Gentle Cleanser 150ml",
+      "short_description": "Clean skin that still feels soft. Fragrance-free, for every skin type.",
+      "description": "Clean, not tight. Soft, not stripped.\n\n- Glycerin, oat extract, ceramides\n- Fragrance-free\n- All skin types, including sensitive\n- 150 ml\n- Not tested on animals",
+      "meta_title": "Daily Gentle Cleanser 150ml | Clearwell Skin",
+      "meta_description": "Fragrance-free cream cleanser with oat extract and ceramides. Leaves skin clean and soft. For all skin types, including sensitive."
+    }
   }
 }

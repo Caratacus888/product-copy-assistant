@@ -1,22 +1,33 @@
 # AI product copy assistant
 
-A PHP app that writes product descriptions and SEO text for online shops in each client's own brand voice, then checks the copy against fixed rules before a person approves it and exports it to WooCommerce.
+A PHP app that writes product descriptions and SEO text for online shops in each client's own brand voice, checks the copy against fixed rules, and lets a person pick, fix and approve it before it goes to the client's WooCommerce shop.
 
 Built as a concept for a digital agency with many ecommerce clients: one tool, a brand profile per client.
 
 **[Try the browser demo](https://claude.ai/artifact/NMW2TDGQZ6Unij3StbNu8y)**: the same logic running in the browser, no install needed.
 
-![The review screen: generated copy, checks, and shop and Google previews](docs/screenshot.png)
+![The review screen: copy, checks with the problem highlighted, and shop and Google previews](docs/screenshot.png)
 
 ## The idea: AI writes, rules and a person decide
 
-1. **Facts in.** Someone enters the product's facts, one per line (size, materials, allergens and so on).
-2. **AI writes.** Claude writes the title, short description, full description, SEO title and SEO description in the client's brand voice. It's told to use only the facts it's given.
-3. **Rules check.** Fixed checks run on every version:
+1. **Facts in.** One product, or a whole range from a CSV (client, sku, name, facts).
+2. **AI writes two versions.** Claude writes a descriptive version and a short, punchy version of the title, short description, full description, SEO title and SEO description, in the client's brand voice, using only the facts it's given.
+3. **Rules check both.** Fixed checks run on every version:
    - **Fail (can't be approved):** prices or offers in the copy, the client's banned words (health claims for food, medical claims for skincare), a missing allergen mention when the facts list allergens, empty fields.
    - **Warn (a person decides):** numbers that aren't in the product facts (possible invented specs), SEO title over 60 characters, SEO description outside 70 to 160 characters, short description over 40 words, exclamation marks for brands that don't use them.
-4. **Person approves.** They can edit the copy and re-check it. Copy that fails a check can't be approved. Every version is kept.
-5. **Export.** Approved copy downloads as a CSV that WooCommerce's product importer reads, with the description as HTML and Yoast SEO title and description fields.
+4. **A person reviews.** They pick a version, see the problem words **highlighted** in the text, and can press **Suggest a fix** (Claude rewrites only the flagged sentences, then everything is checked again) or edit by hand. Copy that fails a check can't be approved. A review queue moves them from one product to the next, and every version is kept.
+5. **Out to the shop.** **Send to shop** updates the product in the client's WooCommerce store through its REST API, including the Yoast SEO title and description. Or export everything approved as a CSV that WooCommerce's product importer reads.
+
+## Features
+
+| | |
+| --- | --- |
+| **Batch import** | Upload a CSV of products (or use the sample file), write copy for all of them in one go, then work through the review queue. |
+| **Two versions** | Descriptive and short-and-punchy, both checked, so the reviewer picks rather than rewrites. |
+| **Highlight and fix** | Flagged words are marked in the text. Suggest a fix rewrites just those sentences. |
+| **Clients** | Add a client or change their voice and rules in the app. Waiting copy is re-checked straight away. |
+| **Data** | Approval rate, how often people edit AI copy, which checks fail most per client, which version gets picked, and an estimate of time saved (with its assumptions stated). |
+| **Send to shop** | Updates the WooCommerce product by SKU. Without shop keys it builds and logs the exact request but doesn't send it. |
 
 ## Example clients (fictional)
 
@@ -26,20 +37,22 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 | Marlow Pantry | Artisan food | Health claims are blocked; allergens must be mentioned if listed |
 | Clearwell Skin | Skincare | Medical claims ("treats", "eczema", "clinically proven") are blocked |
 
-Adding a client is a new brand profile: a voice description and a set of rules in `data/brands.json` (seeded into the database).
-
 ## Run it
 
 Needs PHP 8.1+ with the PDO SQLite or MySQL extension and cURL.
 
 ```bash
-cp .env.example .env          # optional: add ANTHROPIC_API_KEY to write copy live
+cp .env.example .env          # optional: add keys (see below)
 php -S localhost:8000 -t public
 ```
 
-Open http://localhost:8000. Without an API key it runs in **demo mode**: the three sample products use copy written in advance, so the checks and approval flow can be shown without any setup. One sample deliberately includes a medical claim so you can see the checks block it.
+Open http://localhost:8000. With no keys it runs in **demo mode**: the seven sample products (three built in, four in the sample import file) use copy written in advance, so the whole flow can be shown without any setup. The skincare sample's descriptive version deliberately includes a medical claim so you can see the checks block it.
 
-To use MySQL instead of SQLite, set `DB_DSN`, `DB_USER` and `DB_PASS` in `.env`. The tables are created on first run.
+Settings in `.env`:
+
+- `ANTHROPIC_API_KEY` – write copy live with Claude for any product, and use Claude for Suggest a fix.
+- `DB_DSN`, `DB_USER`, `DB_PASS` – use MySQL instead of SQLite. The tables are created on first run.
+- `WC_URL`, `WC_KEY`, `WC_SECRET` – a WooCommerce shop's REST API keys, to send approved copy for real.
 
 ## Tests
 
@@ -47,22 +60,28 @@ To use MySQL instead of SQLite, set `DB_DSN`, `DB_USER` and `DB_PASS` in `.env`.
 php tests/run.php
 ```
 
-17 tests covering each check, the sample products' expected results, reading the AI's reply (including rejecting a reply with no JSON) and the database.
+35 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 
-- `src/Checks.php` – the fixed rules. The AI writes; these decide what can be approved.
-- `src/Prompt.php` – builds the instructions from the client's brand profile, and reads Claude's JSON reply.
+- `src/Checks.php` – the fixed rules. The AI writes; these decide what can be approved. Each check also returns the exact words it found.
+- `src/Highlight.php` – marks the flagged words, finds the sentences they're in, and applies fixes.
+- `src/Prompt.php` – builds the instructions from the client's brand profile, and reads Claude's JSON replies.
+- `src/Copywriter.php` – writes two versions and suggests fixes, with Claude or (in demo mode) the saved samples.
 - `src/ClaudeClient.php` – calls the Anthropic Messages API with PHP's cURL. The API key stays in `.env`, never in the code.
+- `src/WooClient.php` – finds a product by SKU and updates it through the WooCommerce REST API.
+- `src/Importer.php` – reads and validates the product CSV.
 - `src/Repo.php` – database access with PDO and prepared statements. Works with MySQL or SQLite.
-- `public/index.php` – the pages: product list, review screen, add product, CSV export. Output is escaped and forms use a CSRF token.
+- `public/index.php` – handles the form actions; `templates/` holds the pages. Output is escaped and forms use a CSRF token.
 - `demo/` – the browser version, built from the same data and styles (`python3 demo/build.py`).
+
+The Claude and WooCommerce connections are written to their published APIs but haven't been run against a live account or shop here; demo mode and the simulated send cover the whole flow without them.
 
 ## What I'd add for a real client
 
-- Pull product facts straight from WooCommerce or the client's spreadsheet, and push approved copy back through the WooCommerce REST API instead of a CSV.
-- Let account managers edit each client's voice and rules in the app, not a JSON file.
-- Log who approved what, and track how often people edit the AI's copy, to see which clients' prompts need work.
-- Batch mode for writing copy for a whole new range at once.
+- Pull products straight from the client's WooCommerce shop instead of a CSV.
+- Log who approved what, and per-client prompt tuning based on the Data page.
+- Run large batches in the background with a queue, rather than in one web request.
+- User accounts, so clients can approve their own copy.
 
 Built with Claude Code.

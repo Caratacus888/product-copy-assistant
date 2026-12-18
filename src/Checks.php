@@ -35,8 +35,8 @@ final class Checks
             : self::r('complete', 'All fields written', 'pass', 'Title, descriptions and SEO fields are all there.');
 
         // 2. No prices or offers: those come from the shop, not the copy
-        if (preg_match('/£\s?\d|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/i', $all, $m)) {
-            $results[] = self::r('no_price', 'No prices or offers', 'fail', 'Found "' . $m[0] . '". Prices and offers come from the shop, so they must not be written into the copy.');
+        if (preg_match_all('/£\s?\d[\d,.]*|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/i', $all, $m)) {
+            $results[] = self::r('no_price', 'No prices or offers', 'fail', 'Found "' . $m[0][0] . '". Prices and offers come from the shop, so they must not be written into the copy.', $m[0]);
         } else {
             $results[] = self::r('no_price', 'No prices or offers', 'pass', 'No prices, discounts or offers mentioned.');
         }
@@ -50,7 +50,7 @@ final class Checks
         }
         if ($found) {
             $sev = ($rules['banned_severity'] ?? 'fail') === 'warn' ? 'warn' : 'fail';
-            $results[] = self::r('banned', 'Brand and legal wording', $sev, 'Found: "' . implode('", "', $found) . '". ' . ($rules['banned_reason'] ?? ''));
+            $results[] = self::r('banned', 'Brand and legal wording', $sev, 'Found: "' . implode('", "', $found) . '". ' . ($rules['banned_reason'] ?? ''), $found);
         } else {
             $results[] = self::r('banned', 'Brand and legal wording', 'pass', 'None of ' . $brand['name'] . "'s blocked words are used.");
         }
@@ -67,7 +67,7 @@ final class Checks
         $factNums = self::numbers($facts);
         $invented = array_values(array_unique(array_filter(self::numbers($all), fn($n) => !in_array($n, $factNums, true))));
         $results[] = $invented
-            ? self::r('facts', 'Numbers match the facts', 'warn', 'These numbers are not in the product facts: ' . implode(', ', $invented) . '. Check they are correct.')
+            ? self::r('facts', 'Numbers match the facts', 'warn', 'These numbers are not in the product facts: ' . implode(', ', $invented) . '. Check they are correct.', $invented)
             : self::r('facts', 'Numbers match the facts', 'pass', 'Every size, weight and figure comes from the product facts.');
 
         // 6. SEO lengths
@@ -90,7 +90,7 @@ final class Checks
         // 8. House style
         if (!empty($rules['no_exclamation'])) {
             $results[] = str_contains($all, '!')
-                ? self::r('style', 'House style', 'warn', $brand['name'] . ' avoids exclamation marks.')
+                ? self::r('style', 'House style', 'warn', $brand['name'] . ' avoids exclamation marks.', ['!'])
                 : self::r('style', 'House style', 'pass', 'No exclamation marks.');
         }
 
@@ -116,8 +116,8 @@ final class Checks
         return array_values(array_unique(array_map(fn($n) => str_replace(',', '', $n), $m[0])));
     }
 
-    private static function r(string $id, string $label, string $status, string $detail): array
+    private static function r(string $id, string $label, string $status, string $detail, array $terms = []): array
     {
-        return ['id' => $id, 'label' => $label, 'status' => $status, 'detail' => $detail];
+        return ['id' => $id, 'label' => $label, 'status' => $status, 'detail' => $detail, 'terms' => $terms];
     }
 }

@@ -6,6 +6,9 @@ require __DIR__ . '/Prompt.php';
 require __DIR__ . '/ClaudeClient.php';
 require __DIR__ . '/Repo.php';
 require __DIR__ . '/Copywriter.php';
+require __DIR__ . '/Highlight.php';
+require __DIR__ . '/Importer.php';
+require __DIR__ . '/WooClient.php';
 
 // Read settings from .env (kept out of Git) into the environment.
 $envFile = dirname(__DIR__) . '/.env';
@@ -36,3 +39,6 @@ $writer = new Copywriter(
     $apiKey ? new ClaudeClient($apiKey, env('CLAUDE_MODEL', 'claude-sonnet-5-5')) : null,
     $dataDir . '/demo_replies.json',
 );
+
+// Sending to the shop: live if WooCommerce API keys are set, otherwise simulated.
+$shop = new WooClient(env('WC_URL'), env('WC_KEY'), env('WC_SECRET'));

@@ -2,33 +2,38 @@
 declare(strict_types=1);
 
 /**
- * Builds the instructions sent to Claude, and turns its reply back into copy fields.
+ * Builds the instructions sent to Claude, and turns its replies back into data.
  * The brand's voice and rules go into the prompt, so one tool serves every client.
  */
 final class Prompt
 {
-    public static function system(array $brand): string
+    public const VARIANTS = ['descriptive' => 'Descriptive', 'punchy' => 'Short and punchy'];
+
+    public static function rules(array $brand): string
     {
         $rules = $brand['rules'] ?? [];
         $banned = $rules['banned'] ?? [];
+        return "- Use ONLY the product facts you are given. Never invent sizes, weights, materials, ratings, awards, reviews or claims.\n"
+            . "- Never mention prices, discounts, offers or delivery.\n"
+            . ($banned ? '- Never use these words: ' . implode(', ', $banned) . '. ' . ($rules['banned_reason'] ?? '') . "\n" : '')
+            . (!empty($rules['no_exclamation']) ? "- Do not use exclamation marks.\n" : '')
+            . array_reduce($rules['required_if_fact'] ?? [], fn($c, $r) => $c . "- If the facts list {$r['fact']}, the description must mention them.\n", '')
+            . "- If a fact is unclear or missing, leave it out rather than guessing.\n";
+    }
+
+    public static function system(array $brand): string
+    {
+        $fields = "{\"title\": \"product title, as given or lightly tidied\", "
+            . "\"short_description\": \"one or two sentences, under 40 words, for product cards\", "
+            . "\"description\": \"one or two short paragraphs, then 4 to 6 bullet points each starting with '- ', separated by line breaks\", "
+            . "\"meta_title\": \"SEO page title, 60 characters or fewer, ending with | {$brand['name']}\", "
+            . "\"meta_description\": \"SEO description, 70 to 155 characters\"}";
 
         return "You write product copy for {$brand['name']}, a {$brand['sector']} business, for their online shop.\n\n"
             . "Brand voice: {$brand['voice']}\n\n"
-            . "Rules:\n"
-            . "- Use ONLY the product facts you are given. Never invent sizes, weights, materials, ratings, awards, reviews or claims.\n"
-            . "- Never mention prices, discounts, offers or delivery.\n"
-            . ($banned ? '- Never use these words: ' . implode(', ', $banned) . ". {$rules['banned_reason']}\n" : '')
-            . (!empty($rules['no_exclamation']) ? "- Do not use exclamation marks.\n" : '')
-            . array_reduce($rules['required_if_fact'] ?? [], fn($c, $r) => $c . "- If the facts list {$r['fact']}, the description must mention them.\n", '')
-            . "- If a fact is unclear or missing, leave it out rather than guessing.\n\n"
-            . "Reply with ONLY a JSON object with these fields:\n"
-            . "{\n"
-            . "  \"title\": \"product title, as given or lightly tidied\",\n"
-            . "  \"short_description\": \"one or two sentences, under 40 words, for product cards\",\n"
-            . "  \"description\": \"one or two short paragraphs, then 4 to 6 bullet points each starting with '- ', separated by line breaks\",\n"
-            . "  \"meta_title\": \"SEO page title, 60 characters or fewer, ending with | {$brand['name']}\",\n"
-            . "  \"meta_description\": \"SEO description, 70 to 155 characters\"\n"
-            . "}";
+            . "Rules:\n" . self::rules($brand) . "\n"
+            . "Write TWO versions in the brand voice: \"descriptive\" (fuller, paints a picture of using it) and \"punchy\" (shorter sentences, more direct).\n"
+            . "Reply with ONLY a JSON object: {\"descriptive\": $fields, \"punchy\": { same fields }}";
     }
 
     public static function user(string $name, string $facts): string
@@ -36,11 +41,26 @@ final class Prompt
         return "Product: {$name}\n\nProduct facts:\n{$facts}";
     }
 
+    /** Instructions for rewriting only the sentences the checks flagged. */
+    public static function fix(array $brand, array $product, array $sentences, array $problems): string
+    {
+        $list = '';
+        foreach (array_values($sentences) as $i => $s) $list .= ($i + 1) . '. ' . $s['text'] . "\n";
+        $probs = implode("\n", array_map(fn($c) => "- {$c['label']}: {$c['detail']}", $problems));
+        return "You are editing product copy for {$brand['name']}. Brand voice: {$brand['voice']}\n\n"
+            . "Rules:\n" . self::rules($brand) . "\n"
+            . "Problems found by the checks:\n$probs\n\n"
+            . "Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n"
+            . $list
+            . "\nProduct facts:\n{$product['facts']}\n\n"
+            . 'Reply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]}';
+    }
+
     /**
-     * Pull the JSON object out of the model's reply (it may wrap it in ```json fences).
+     * Pull the JSON object out of a reply (it may be wrapped in ```json fences).
      * @throws RuntimeException if the reply isn't usable
      */
-    public static function parse(string $reply): array
+    public static function json(string $reply): array
     {
         $start = strpos($reply, '{');
         $end = strrpos($reply, '}');
@@ -51,10 +71,30 @@ final class Prompt
         if (!is_array($data)) {
             throw new RuntimeException('The AI reply was not valid JSON.');
         }
+        return $data;
+    }
+
+    public static function copy(array $data): array
+    {
         $copy = [];
-        foreach (Checks::FIELDS as $f) {
-            $copy[$f] = trim((string)($data[$f] ?? ''));
-        }
+        foreach (Checks::FIELDS as $f) $copy[$f] = trim((string)($data[$f] ?? ''));
         return $copy;
+    }
+
+    /** @return array{descriptive: array, punchy: array} */
+    public static function parseVariants(string $reply): array
+    {
+        $data = self::json($reply);
+        if (!isset($data['descriptive'], $data['punchy'])) {
+            throw new RuntimeException('The AI reply did not include both versions.');
+        }
+        return ['descriptive' => self::copy($data['descriptive']), 'punchy' => self::copy($data['punchy'])];
+    }
+
+    /** @return list<array{original:string,replacement:string}> */
+    public static function parseFixes(string $reply): array
+    {
+        $data = self::json($reply);
+        return array_values(array_map(fn($f) => ['original' => (string)($f['original'] ?? ''), 'replacement' => (string)($f['replacement'] ?? '')], $data['fixes'] ?? []));
     }
 }

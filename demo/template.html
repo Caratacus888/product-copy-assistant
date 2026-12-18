@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Product copy assistant – browser demo</title>
-<meta name="claude:search" content="A working demo of an AI product copy tool for an agency's online shop clients. You pick a fictional client and product, have AI write the title, descriptions and SEO text in that brand's voice, see rule checks pass or block it, edit and approve it, then export a WooCommerce CSV. A clean purple-and-white admin screen with shop and Google previews.">
+<meta name="claude:search" content="A working demo of an AI product copy tool for an agency's online shop clients. You import or add fictional products, have AI write two versions of the title, descriptions and SEO text in each brand's voice, see rule checks highlight problems, fix and approve them, then send them to a shop or export a WooCommerce CSV. A clean purple-and-white admin screen with shop and Google previews and a data tab.">
 <style>
 /*__CSS__*/
 .demo-note{background:var(--brandbg);color:#3d2a8a;padding:8px 28px;font-size:13.5px;border-bottom:1px solid #ddd3fb}
 .howlink{font-weight:600;font-size:14px;background:none;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:4px 12px}
 .overlay{position:fixed;inset:0;background:rgba(20,16,40,.45);display:none;align-items:flex-start;justify-content:center;padding:40px 16px;overflow:auto;z-index:50}.overlay.open{display:flex}
-.modal{background:#fff;border-radius:14px;max-width:680px;width:100%;padding:24px 28px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal{background:#fff;border-radius:14px;max-width:720px;width:100%;padding:24px 28px;position:relative;box-shadow:0 20px 60px rgba(0,0,0,.25)}
 .modal h2{margin:0 0 4px}.modal h4{margin:16px 0 6px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
 .modal .close{position:absolute;top:14px;right:14px;background:#fff;color:var(--muted);border:1px solid var(--line);padding:4px 10px}
 .flow{display:flex;gap:6px;flex-wrap:wrap}.flow div{flex:1;min-width:120px;background:var(--brandbg);border-radius:8px;padding:8px 10px;font-size:13px}.flow b{display:block;color:var(--brand)}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid #fff;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:s 1s linear infinite;vertical-align:-2px;margin-right:6px}@keyframes s{to{transform:rotate(360deg)}}
+.choice button{margin-top:auto;align-self:flex-start}
 </style>
 </head>
 <body>
 <header>
   <div><h1><a href="#/">Product copy assistant</a></h1><p>AI writes product copy in each client's brand voice. Fixed checks and a person decide what goes live.</p></div>
-  <nav><a href="#/">Products</a><a href="#/new">+ Add product</a><a href="#" id="exportLink">Export approved (CSV)</a><button class="howlink" id="howBtn" type="button">How this works</button></nav>
+  <nav><a href="#/">Products</a><a href="#/import">Import</a><a href="#/clients">Clients</a><a href="#/data">Data</a><a href="#/new">+ Add product</a><a href="#" id="exportLink">Export CSV</a><button class="howlink" id="howBtn" type="button">How this works</button></nav>
 </header>
 <div class="demo-note">Browser version of a PHP + MySQL app, built to show how an agency could add AI copywriting to its clients' online shops. The clients and products are fictional.</div>
 <main id="app"></main>
@@ -27,54 +28,61 @@
 <div class="overlay" id="howOverlay" role="dialog" aria-modal="true" aria-labelledby="howTitle"><div class="modal">
   <button class="close" id="howClose" type="button">✕ Close</button>
   <h2 id="howTitle">How this works</h2>
-  <p class="muted">A concept for a digital agency with many ecommerce clients. The three clients and their products are made up.</p>
+  <p class="muted">A concept for a digital agency with many ecommerce clients. The clients and products are made up.</p>
   <h4>The problem</h4>
   <p>Writing good product descriptions and SEO text for every product takes hours, and each client has its own tone of voice and its own legal limits. A food brand can't make health claims; a skincare brand can't claim to treat skin conditions.</p>
   <h4>What it does</h4>
   <div class="flow">
-    <div><b>1. Facts in</b>The client's product facts, one per line.</div>
-    <div><b>2. AI writes</b>Claude writes the title, descriptions and SEO text in the client's brand voice, using only those facts.</div>
-    <div><b>3. Rules check</b>Fixed checks block prices, banned claims and missing allergens, and flag invented numbers and long SEO text.</div>
-    <div><b>4. Person approves</b>Edit, re-check, approve, then export a CSV for WooCommerce.</div>
+    <div><b>1. Facts in</b>One product, or a whole range from a CSV.</div>
+    <div><b>2. AI writes</b>Claude writes two versions in the client's voice, using only those facts.</div>
+    <div><b>3. Rules check</b>Fixed checks block prices and banned claims, and highlight exactly where.</div>
+    <div><b>4. Person approves</b>Pick a version, fix, approve, then send to the shop.</div>
   </div>
   <p>The AI only writes. Fixed rules and a person decide what goes live: copy that fails a check can't be approved until it's fixed.</p>
   <h4>Try it</h4>
   <ol>
-    <li>Open <b>Overnight Barrier Cream</b> and press <b>Write copy</b>. The sample includes a medical claim, so the checks block it. Delete the sentence, press <b>Save changes and re-check</b>, then <b>Approve</b>.</li>
-    <li>Open the <b>Scafell Jacket</b>: it passes, but the SEO title is a little long, so it shows a warning.</li>
-    <li>Use <b>+ Add product</b> to have Claude write copy for a product you make up, live.</li>
-    <li>Press <b>Export approved (CSV)</b> to download a file WooCommerce can import, including Yoast SEO fields.</li>
+    <li>Open <b>Overnight Barrier Cream</b> and press <b>Write copy</b>. Two versions appear: the descriptive one is blocked for a medical claim. Use it anyway, see the claim <b>highlighted</b>, then press <b>Suggest a fix</b> and <b>Approve</b>.</li>
+    <li>Press <b>Send to shop</b> to see the update it would send to the client's WooCommerce site.</li>
+    <li>Go to <b>Import</b>, load the sample file of four products, write copy for all of them, and work through the review queue.</li>
+    <li>In <b>Clients</b>, change a client's rules or add a new one. Drafts are re-checked straight away.</li>
+    <li>Open <b>Data</b> for approval rates, the checks that fail most and an estimate of time saved.</li>
   </ol>
-  <p class="muted small">The three sample products use copy written in advance so the demo is quick and repeatable. New products are written live by Claude. The real app is PHP with MySQL or SQLite; this page runs the same logic in JavaScript.</p>
+  <p class="muted small">The seven sample products use copy written in advance so the demo is quick and repeatable. Anything else is written live by Claude when the page is opened on claude.ai. The real app is PHP with MySQL or SQLite; this page runs the same logic in JavaScript. Sending to the shop is simulated here.</p>
 </div></div>
 
 <script>
+{
 const BRANDS = /*__BRANDS__*/;
 const PRODUCTS = /*__PRODUCTS__*/;
 const DEMO = /*__DEMO__*/;
+const SAMPLE_CSV = /*__CSV__*/;
 
 const FIELDS = ["title","short_description","description","meta_title","meta_description"];
 const LABELS = {title:"Product title",short_description:"Short description",description:"Full description",meta_title:"SEO title",meta_description:"SEO description"};
+const VARIANTS = {descriptive:"Descriptive", punchy:"Short and punchy"};
 const $ = s => document.querySelector(s);
 const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const brand = slug => BRANDS.find(b => b.slug === slug);
-const now = () => new Date().toTimeString().slice(0,5);
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const now = () => new Date().toTimeString().slice(0,5);
 
-let sampleFn = null, downloadsFn = null, flash = null;
-const state = { products: PRODUCTS.map((p, i) => ({ ...p, id: i + 1, drafts: [] })) };
+let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null;
+const state = {
+  brands: BRANDS.map(b => ({ ...b, rules: { ...b.rules, banned: [...b.rules.banned], required_if_fact: [...(b.rules.required_if_fact || [])] } })),
+  products: PRODUCTS.map((p, i) => ({ ...p, id: i + 1, drafts: [], choice: null, sent: null })),
+};
+const brand = slug => state.brands.find(b => b.slug === slug);
 
-/* ---------- Checks: the same rules as the PHP version (src/Checks.php) ---------- */
+/* ---------- Checks: the same rules as src/Checks.php. Each check also returns the exact terms it found, for highlighting. ---------- */
 function numbers(t) { return [...new Set((t.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/,/g, "")))]; }
-const r = (id, label, status, detail) => ({ id, label, status, detail });
+const r = (id, label, status, detail, terms = []) => ({ id, label, status, detail, terms });
 function runChecks(copy, b, facts) {
   const out = [], rules = b.rules, all = FIELDS.map(f => copy[f] || "").join("\n");
   const missing = FIELDS.filter(f => !(copy[f] || "").trim());
   out.push(missing.length ? r("complete","All fields written","fail","Missing: "+missing.map(f => LABELS[f]).join(", ")+".") : r("complete","All fields written","pass","Title, descriptions and SEO fields are all there."));
-  const m = all.match(/£\s?\d|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/i);
-  out.push(m ? r("no_price","No prices or offers","fail",`Found "${m[0]}". Prices and offers come from the shop, so they must not be written into the copy.`) : r("no_price","No prices or offers","pass","No prices, discounts or offers mentioned."));
+  const pm = [...all.matchAll(/£\s?\d[\d,.]*|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/gi)].map(m => m[0]);
+  out.push(pm.length ? r("no_price","No prices or offers","fail",`Found "${pm[0]}". Prices and offers come from the shop, so they must not be written into the copy.`, pm) : r("no_price","No prices or offers","pass","No prices, discounts or offers mentioned."));
   const found = rules.banned.filter(w => new RegExp("\\b" + esc(w) + "\\b", "i").test(all));
-  out.push(found.length ? r("banned","Brand and legal wording", rules.banned_severity === "warn" ? "warn" : "fail", `Found: "${found.join('", "')}". ${rules.banned_reason}`) : r("banned","Brand and legal wording","pass",`None of ${b.name}'s blocked words are used.`));
+  out.push(found.length ? r("banned","Brand and legal wording", rules.banned_severity === "warn" ? "warn" : "fail", `Found: "${found.join('", "')}". ${rules.banned_reason}`, found) : r("banned","Brand and legal wording","pass",`None of ${b.name}'s blocked words are used.`));
   for (const req of rules.required_if_fact || []) {
     if (new RegExp("^\\s*" + esc(req.fact) + "\\s*:", "im").test(facts)) {
       const ok = all.toLowerCase().includes(req.phrase.toLowerCase());
@@ -82,50 +90,135 @@ function runChecks(copy, b, facts) {
     }
   }
   const fn = numbers(facts), invented = numbers(all).filter(n => !fn.includes(n));
-  out.push(invented.length ? r("facts","Numbers match the facts","warn","These numbers are not in the product facts: "+invented.join(", ")+". Check they are correct.") : r("facts","Numbers match the facts","pass","Every size, weight and figure comes from the product facts."));
+  out.push(invented.length ? r("facts","Numbers match the facts","warn","These numbers are not in the product facts: "+invented.join(", ")+". Check they are correct.", invented) : r("facts","Numbers match the facts","pass","Every size, weight and figure comes from the product facts."));
   const mt = (copy.meta_title || "").trim().length;
   out.push(mt > 60 ? r("meta_title","SEO title length","warn",`${mt} characters. Google usually cuts titles off after about 60.`) : r("meta_title","SEO title length","pass",`${mt} characters (60 or fewer).`));
   const md = (copy.meta_description || "").trim().length;
   out.push(md < 70 || md > 160 ? r("meta_description","SEO description length","warn",`${md} characters. Aim for 70 to 160 so it shows in full in search results.`) : r("meta_description","SEO description length","pass",`${md} characters (70 to 160).`));
   const words = ((copy.short_description || "").match(/[A-Za-z'-]+/g) || []).length;
   out.push(words > 40 ? r("short","Short description length","warn",`${words} words. Keep it under 40 so it fits on product cards.`) : r("short","Short description length","pass",`${words} words.`));
-  if (rules.no_exclamation) out.push(all.includes("!") ? r("style","House style","warn",`${b.name} avoids exclamation marks.`) : r("style","House style","pass","No exclamation marks."));
+  if (rules.no_exclamation) out.push(all.includes("!") ? r("style","House style","warn",`${b.name} avoids exclamation marks.`, ["!"]) : r("style","House style","pass","No exclamation marks."));
   return out;
 }
 const overall = c => c.some(x => x.status === "fail") ? "fail" : c.some(x => x.status === "warn") ? "warn" : "pass";
 
-/* ---------- Prompt: the same instructions as src/Prompt.php ---------- */
-function systemPrompt(b) {
+/* ---------- Highlighting: find each flagged term in the text ---------- */
+function termRegex(t) { return /^\d/.test(t) ? new RegExp("(?<![\\d.,])" + esc(t) + "(?![\\d])", "gi") : /^\w/.test(t) ? new RegExp("\\b" + esc(t) + "\\b", "gi") : new RegExp(esc(t), "gi"); }
+function flagged(checks) { const f = []; for (const c of checks) if (c.status !== "pass") for (const t of c.terms) f.push({ t, s: c.status }); return f; }
+function highlight(text, flags) {
+  let html = h(text);
+  for (const { t, s } of flags) html = html.replace(termRegex(h(t)), m => `<mark class="${s}">${m}</mark>`);
+  return html;
+}
+function sentences(line) { return line.split(/(?<=[.!?])\s+/); }
+/** The sentences (or bullet lines) that contain a flagged term, per field. */
+function offending(copy, flags) {
+  const out = [];
+  for (const f of FIELDS) for (const line of (copy[f] || "").split("\n")) {
+    const parts = line.trim().startsWith("- ") ? [line] : sentences(line);
+    for (const s of parts) if (flags.some(({ t }) => termRegex(t).test(s))) out.push({ field: f, text: s });
+  }
+  return out;
+}
+
+/* ---------- Prompts: the same instructions as src/Prompt.php ---------- */
+function rulesText(b) {
   const rl = b.rules;
-  return `You write product copy for ${b.name}, a ${b.sector} business, for their online shop.\n\nBrand voice: ${b.voice}\n\nRules:\n`
-    + "- Use ONLY the product facts you are given. Never invent sizes, weights, materials, ratings, awards, reviews or claims.\n"
+  return "- Use ONLY the product facts you are given. Never invent sizes, weights, materials, ratings, awards, reviews or claims.\n"
     + "- Never mention prices, discounts, offers or delivery.\n"
     + (rl.banned.length ? `- Never use these words: ${rl.banned.join(", ")}. ${rl.banned_reason}\n` : "")
     + (rl.no_exclamation ? "- Do not use exclamation marks.\n" : "")
     + (rl.required_if_fact || []).map(q => `- If the facts list ${q.fact}, the description must mention them.\n`).join("")
-    + "- If a fact is unclear or missing, leave it out rather than guessing.\n\n"
-    + "Reply with ONLY a JSON object with these fields:\n{\n"
-    + '  "title": "product title, as given or lightly tidied",\n'
-    + '  "short_description": "one or two sentences, under 40 words, for product cards",\n'
-    + "  \"description\": \"one or two short paragraphs, then 4 to 6 bullet points each starting with '- ', separated by line breaks\",\n"
-    + `  "meta_title": "SEO page title, 60 characters or fewer, ending with | ${b.name}",\n`
-    + '  "meta_description": "SEO description, 70 to 155 characters"\n}';
+    + "- If a fact is unclear or missing, leave it out rather than guessing.\n";
+}
+const FIELD_SPEC = '{"title": "product title, as given or lightly tidied", "short_description": "one or two sentences, under 40 words, for product cards", "description": "one or two short paragraphs, then 4 to 6 bullet points each starting with \'- \', separated by line breaks", "meta_title": "SEO page title, 60 characters or fewer, ending with | BRAND", "meta_description": "SEO description, 70 to 155 characters"}';
+function writePrompt(b, p) {
+  return `You write product copy for ${b.name}, a ${b.sector} business, for their online shop.\n\nBrand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
+    + "Write TWO versions in the brand voice: \"descriptive\" (fuller, paints a picture of using it) and \"punchy\" (shorter sentences, more direct).\n"
+    + `Reply with ONLY a JSON object: {"descriptive": ${FIELD_SPEC.replace("BRAND", b.name)}, "punchy": { same fields }}\n\n`
+    + `Product: ${p.name}\n\nProduct facts:\n${p.facts}`;
+}
+function fixPrompt(b, p, bad, problems) {
+  return `You are editing product copy for ${b.name}. Brand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
+    + `Problems found by the checks:\n${problems.map(c => "- " + c.label + ": " + c.detail).join("\n")}\n\n`
+    + `Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n`
+    + bad.map((s, i) => `${i + 1}. ${s.text}`).join("\n")
+    + `\n\nProduct facts:\n${p.facts}\n\nReply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]}`;
 }
 
 /* ---------- Actions ---------- */
-function addDraft(p, copy, source, edited) {
+const latest = p => p.drafts[0];
+function addDraft(p, copy, source, opts = {}) {
   const b = brand(p.brand), checks = runChecks(copy, b, p.facts);
-  p.drafts.unshift({ version: p.drafts.length + 1, copy: { ...copy }, checks, result: overall(checks), status: "draft", source, edited: !!edited, created: now() });
+  p.drafts.unshift({ version: p.drafts.length + 1, copy: { ...copy }, checks, result: overall(checks), status: "draft", source, edited: !!opts.edited, variant: opts.variant || null, note: opts.note || "", created: now() });
 }
-async function write(p) {
-  const cur = p.drafts[0]; if (cur && cur.status === "draft") cur.status = "rejected";
-  if (DEMO[p.sku] && !(cur && sampleFn)) { addDraft(p, DEMO[p.sku], "demo"); return "Loaded the saved sample copy. Review the checks below."; }
-  if (!sampleFn) throw new Error("Live writing needs this page to be opened on claude.ai. The three sample products still work.");
+function clean(c) { const o = {}; for (const f of FIELDS) o[f] = String(c?.[f] ?? "").trim(); return o; }
+async function write(p, preferLive) {
   const b = brand(p.brand);
-  const res = await sampleFn.json(systemPrompt(b) + "\n\nProduct: " + p.name + "\n\nProduct facts:\n" + p.facts, { modelTier: "default" });
-  const copy = {}; for (const f of FIELDS) copy[f] = String(res?.[f] ?? "").trim();
-  addDraft(p, copy, "claude");
-  return "Claude wrote a new version. Review the checks below.";
+  let variants, source;
+  if (DEMO[p.sku] && !(preferLive && sampleFn)) { variants = DEMO[p.sku]; source = "demo"; }
+  else if (sampleFn) { const res = await sampleFn.json(writePrompt(b, p), { modelTier: "default" }); variants = { descriptive: clean(res?.descriptive), punchy: clean(res?.punchy) }; source = "claude"; }
+  else throw new Error("Live writing needs this page to be opened on claude.ai. The sample products still work.");
+  const cur = latest(p); if (cur && cur.status === "draft") cur.status = "rejected";
+  p.choice = { source, variants: Object.fromEntries(Object.entries(variants).map(([k, c]) => { const checks = runChecks(c, b, p.facts); return [k, { copy: clean(c), checks, result: overall(checks) }]; })) };
+}
+function choose(p, key) { const v = p.choice.variants[key]; addDraft(p, v.copy, p.choice.source, { variant: key }); p.choice = null; }
+async function suggestFix(p) {
+  const d = latest(p), b = brand(p.brand), flags = flagged(d.checks), bad = offending(d.copy, flags);
+  if (!bad.length) throw new Error("There's nothing to highlight in the text, so there's nothing to fix automatically. Edit it by hand.");
+  const copy = { ...d.copy }; let how;
+  if (sampleFn) {
+    const res = await sampleFn.json(fixPrompt(b, p, bad, d.checks.filter(c => c.status !== "pass" && c.terms.length)), { modelTier: "default" });
+    let n = 0;
+    for (const fx of res?.fixes || []) for (const f of FIELDS) if (fx.original && copy[f].includes(fx.original)) { copy[f] = copy[f].replace(fx.original, fx.replacement || ""); n++; }
+    how = `Claude rewrote ${n} sentence${n === 1 ? "" : "s"}.`;
+  } else {
+    for (const s of bad) { const next = copy[s.field].replace(s.text, "").trim(); if (next) copy[s.field] = next; }
+    how = `Removed ${bad.length} sentence${bad.length === 1 ? "" : "s"} with the problem (live on claude.ai, Claude rewrites them instead).`;
+  }
+  for (const f of FIELDS) copy[f] = copy[f].split("\n").map(l => l.replace(/\s+$/, "").replace(/ {2,}/g, " ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  d.status = "superseded";
+  addDraft(p, copy, d.source, { edited: true, variant: d.variant, note: "suggested fix" });
+  return how + " Read it through, then approve.";
+}
+function wooPayload(p, copy) {
+  return { method: "PUT", url: `https://www.${brand(p.brand).name.toLowerCase().replace(/[^a-z]/g, "")}.co.uk/wp-json/wc/v3/products/{id of SKU ${p.sku}}`,
+    body: { name: copy.title, short_description: copy.short_description, description: toHtml(copy.description),
+      meta_data: [{ key: "_yoast_wpseo_title", value: copy.meta_title }, { key: "_yoast_wpseo_metadesc", value: copy.meta_description }] } };
+}
+const reviewQueue = () => state.products.filter(p => p.choice || (latest(p) && latest(p).status === "draft"));
+const nextToReview = p => { const q = reviewQueue().filter(x => x.id !== p.id); return q.find(x => x.id > p.id) || q[0]; };
+
+/* ---------- CSV ---------- */
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (c === '"') q = false; else cell += c; }
+    else if (c === '"') q = true; else if (c === ",") { row.push(cell); cell = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += c;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function prepareImport(text) {
+  const rows = parseCsv(text); if (!rows.length) return [];
+  const head = rows[0].map(x => x.trim().toLowerCase()), ix = k => head.indexOf(k);
+  if (["client","sku","name","facts"].some(k => ix(k) < 0)) throw new Error("The CSV needs the columns client, sku, name and facts.");
+  const seen = new Set();
+  return rows.slice(1).map(r => {
+    const client = (r[ix("client")] || "").trim(), b = state.brands.find(x => x.name.toLowerCase() === client.toLowerCase() || x.slug === client.toLowerCase());
+    const sku = (r[ix("sku")] || "").trim(), name = (r[ix("name")] || "").trim(), facts = (r[ix("facts")] || "").split("|").map(s => s.trim()).filter(Boolean).join("\n");
+    const problem = !b ? `Unknown client "${client}"` : !sku || !name || !facts ? "Missing SKU, name or facts" : state.products.some(p => p.sku === sku) || seen.has(sku) ? "SKU already exists" : "";
+    seen.add(sku);
+    return { client, brand: b?.slug, sku, name, facts, problem };
+  });
+}
+const csvCell = v => `"${String(v).replace(/"/g, '""')}"`;
+function save(filename, data) {
+  if (downloadsFn) { downloadsFn.save({ filename, data }).catch(() => {}); return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "text/csv" })); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
 }
 
 /* ---------- Views ---------- */
@@ -142,78 +235,190 @@ function toHtml(text) {
   if (list.length) out += "<ul>" + list.join("") + "</ul>";
   return out;
 }
-function badge(d) {
+const RES = { fail: '<span class="badge red">Blocked by checks</span>', warn: '<span class="badge amber">Warnings</span>', pass: '<span class="badge blue">Passes checks</span>' };
+function badge(p) {
+  const d = latest(p);
+  if (p.choice) return '<span class="badge purple">Choose a version</span>';
   if (!d) return '<span class="badge grey">No copy yet</span>';
-  if (d.status === "approved") return '<span class="badge green">Approved</span>';
+  if (d.status === "approved") return p.sent ? '<span class="badge green">Live on shop</span>' : '<span class="badge green">Approved</span>';
   if (d.result === "fail") return '<span class="badge red">Blocked by checks</span>';
   if (d.result === "warn") return '<span class="badge amber">Ready to review (warnings)</span>';
   return '<span class="badge blue">Ready to review</span>';
 }
-const latest = p => p.drafts[0];
 const flashHtml = () => { const f = flash; flash = null; return f ? `<p class="flash ${f[1]}">${h(f[0])}</p>` : ""; };
+const crumb = '<p class="crumb" style="margin:0"><a href="#/">← All products</a></p>';
 
 function home() {
-  const ps = state.products, c = { waiting: 0, blocked: 0, approved: 0 };
-  for (const p of ps) { const d = latest(p); if (!d) continue; if (d.status === "approved") c.approved++; else if (d.result === "fail") c.blocked++; else c.waiting++; }
-  return flashHtml() + `<div class="kpis"><div><b>${ps.length}</b>products</div><div><b>${c.waiting}</b>ready to review</div><div><b>${c.blocked}</b>blocked by checks</div><div><b>${c.approved}</b>approved</div></div>
-  <section class="card"><table class="list"><tr><th>Client</th><th>Product</th><th>SKU</th><th>Status</th><th></th></tr>
-  ${ps.map(p => `<tr><td>${h(brand(p.brand).name)}</td><td><a href="#/p/${p.id}">${h(p.name)}</a></td><td class="muted">${h(p.sku)}</td><td>${badge(latest(p))}</td><td><a href="#/p/${p.id}">Open →</a></td></tr>`).join("")}
+  const ps = state.products, q = reviewQueue();
+  const c = { approved: 0, blocked: 0, live: ps.filter(p => p.sent).length };
+  for (const p of ps) { const d = latest(p); if (d && d.status === "approved") c.approved++; if (!p.choice && d && d.status === "draft" && d.result === "fail") c.blocked++; }
+  const todo = ps.filter(p => !p.drafts.length && !p.choice).length;
+  return flashHtml() + `<div class="kpis"><div><b>${ps.length}</b>products</div><div><b>${q.length}</b>waiting for review${c.blocked ? `, ${c.blocked} blocked` : ""}</div><div><b>${c.approved}</b>approved</div><div><b>${c.live}</b>live on shop</div></div>
+  <section class="card"><div class="buttons" style="margin-bottom:10px">${todo ? `<button id="writeAllBtn" type="button">Write copy for ${todo} product${todo === 1 ? "" : "s"} without copy</button>` : ""}${q.length ? `<a href="#/p/${q[0].id}">Start reviewing (${q.length}) →</a>` : ""}</div>
+  <div id="batchProgress"></div>
+  <table class="list"><tr><th>Client</th><th>Product</th><th>SKU</th><th>Status</th><th></th></tr>
+  ${ps.map(p => `<tr><td>${h(brand(p.brand).name)}</td><td><a href="#/p/${p.id}">${h(p.name)}</a></td><td class="muted">${h(p.sku)}</td><td>${badge(p)}</td><td><a href="#/p/${p.id}">Open →</a></td></tr>`).join("")}
   </table></section>
-  <p class="muted small">Three fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required) and a skincare brand (no medical claims). Approved copy exports as a CSV that WooCommerce's product importer can read, including Yoast SEO fields.</p>`;
+  <p class="muted small">Fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required) and a skincare brand (no medical claims). Add your own under Clients.</p>`;
 }
 function newForm() {
   return flashHtml() + `<section class="card narrow"><h2>Add a product</h2>
   ${sampleFn ? "" : '<p class="note">Live writing with Claude works when this page is opened on claude.ai.</p>'}
   <form id="newForm">
-    <label>Client<select name="brand">${BRANDS.map(b => `<option value="${b.slug}">${h(b.name)} (${h(b.sector)})</option>`).join("")}</select></label>
-    <label>SKU<input name="sku" required placeholder="e.g. FS-HELV-HAT"></label>
-    <label>Product name<input name="name" required placeholder="e.g. Helvellyn Wool Beanie"></label>
-    <label>Product facts <span class="hint">One per line. Only what's true: the AI is told to use nothing else.</span><textarea name="facts" rows="8" required placeholder="Material: 100% British wool&#10;Sizes: one size&#10;Care: hand wash cold"></textarea></label>
+    <label>Client<select name="brand" id="f-brand">${state.brands.map(b => `<option value="${h(b.slug)}">${h(b.name)} (${h(b.sector)})</option>`).join("")}</select></label>
+    <label>SKU<input name="sku" id="f-sku" required placeholder="e.g. FS-WOOL-JMP"></label>
+    <label>Product name<input name="name" id="f-name" required placeholder="e.g. Coniston Wool Jumper"></label>
+    <label>Product facts <span class="hint">One per line. Only what's true: the AI is told to use nothing else.</span><textarea name="facts" id="f-facts" rows="8" required placeholder="Material: 100% British lambswool&#10;Fit: relaxed, chunky knit&#10;Sizes: S to XL&#10;Care: hand wash cold"></textarea></label>
     <button>Add product</button></form></section>`;
 }
+function importView() {
+  const rows = importRows, ok = rows ? rows.filter(r => !r.problem).length : 0;
+  return flashHtml() + `<section class="card"><h2>Import a product range</h2>
+    <p>Upload a CSV with the columns <b>client</b>, <b>sku</b>, <b>name</b> and <b>facts</b> (facts separated by <code>|</code>). A client's WooCommerce product export can be turned into this in a spreadsheet.</p>
+    <label>CSV file<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+    <div class="buttons"><button type="button" class="ghost" id="sampleBtn">Use the sample file (4 products)</button><button type="button" class="ghost" id="dlSampleBtn">Download the sample file</button></div></section>
+  ${rows ? `<section class="card"><h3>Preview</h3><table><tr><th>Client</th><th>SKU</th><th>Name</th><th>Facts</th><th></th></tr>
+    ${rows.map(r => `<tr><td>${h(r.client)}</td><td>${h(r.sku)}</td><td>${h(r.name)}</td><td class="muted small">${h(r.facts).replace(/\n/g, "<br>")}</td><td>${r.problem ? `<span class="badge red">${h(r.problem)}</span>` : '<span class="badge green">Ready</span>'}</td></tr>`).join("")}</table>
+    <div class="buttons" style="margin-top:12px"><button type="button" id="doImportBtn" ${ok ? "" : "disabled"}>Import ${ok} product${ok === 1 ? "" : "s"}</button>${rows.length - ok ? `<span class="muted">${rows.length - ok} row(s) will be skipped.</span>` : ""}</div></section>` : ""}`;
+}
+function clientsView() {
+  return flashHtml() + `<div class="buttons" style="margin-bottom:14px"><a href="#/client/new"><button type="button">+ Add a client</button></a><span class="muted">Each client has a brand voice and its own rules. One tool, every client.</span></div>
+  <div class="cols2">${state.brands.map(b => `<section class="card"><div class="row"><h3>${h(b.name)}</h3><span class="muted small">${h(b.sector)}</span></div>
+    <p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", ") || "None")}</p>
+    ${(b.rules.required_if_fact || []).map(q => `<p class="muted small">Must mention <b>${h(q.fact)}</b> when the facts list them.</p>`).join("")}
+    <p class="muted small">${state.products.filter(p => p.brand === b.slug).length} products</p><a href="#/client/${h(b.slug)}">Edit voice and rules →</a></section>`).join("")}</div>`;
+}
+function clientForm(b) {
+  const req = (b?.rules.required_if_fact || [])[0] || { fact: "" };
+  return flashHtml() + `<p class="crumb"><a href="#/clients">← All clients</a></p><section class="card narrow"><h2>${b ? "Edit " + h(b.name) : "Add a client"}</h2>
+  <form id="clientForm">
+    <label>Client name<input id="c-name" required value="${h(b?.name)}" placeholder="e.g. Tarn Coffee Roasters"></label>
+    <label>Sector<input id="c-sector" required value="${h(b?.sector)}" placeholder="e.g. Speciality coffee"></label>
+    <label>Brand voice <span class="hint">How they sound. This goes straight into the AI's instructions.</span><textarea id="c-voice" rows="4" required placeholder="Friendly and knowledgeable, like a barista who loves their job. British spelling.">${h(b?.voice)}</textarea></label>
+    <label>Blocked words <span class="hint">Separated by commas</span><textarea id="c-banned" rows="3" placeholder="e.g. healthy, boosts, best in the world">${h(b?.rules.banned.join(", "))}</textarea></label>
+    <label>If a blocked word is used<select id="c-sev"><option value="fail" ${b?.rules.banned_severity !== "warn" ? "selected" : ""}>Block it (must be fixed before approval)</option><option value="warn" ${b?.rules.banned_severity === "warn" ? "selected" : ""}>Warn only (a person decides)</option></select></label>
+    <label>Why these words are blocked <span class="hint">Shown to reviewers</span><input id="c-reason" value="${h(b?.rules.banned_reason)}" placeholder="e.g. Food copy can't make health claims."></label>
+    <label class="chk"><input type="checkbox" id="c-excl" ${b?.rules.no_exclamation ? "checked" : ""}> No exclamation marks</label>
+    <label>Required mention <span class="hint">Optional. If the facts have this line, the copy must mention it (e.g. allergens)</span><input id="c-reqfact" value="${h(req.fact)}" placeholder="e.g. allergens"></label>
+    <button>${b ? "Save and re-check drafts" : "Add client"}</button></form></section>`;
+}
+function bars(rows) { const mx = Math.max(1, ...rows.map(r => r[1])); return `<div class="bars">${rows.map(([k, n]) => `<div><span class="l">${h(k)}</span><span class="b" style="width:${Math.round(n / mx * 200)}px"></span>${n}</div>`).join("") || '<p class="muted">Nothing yet.</p>'}</div>`; }
+function dataView() {
+  const ps = state.products, approved = ps.filter(p => latest(p)?.status === "approved");
+  const ai = ps.flatMap(p => p.drafts.filter(d => !d.edited));
+  const fails = {}; for (const d of ai) for (const c of d.checks) if (c.status !== "pass") fails[c.label] = (fails[c.label] || 0) + 1;
+  const edited = approved.filter(p => latest(p).edited).length;
+  const chosen = { descriptive: 0, punchy: 0 }; for (const p of ps) for (const d of p.drafts) if (d.variant && !d.edited) chosen[d.variant]++;
+  const minutes = approved.length * (25 - 5), q = reviewQueue();
+  return flashHtml() + `<div class="kpis"><div><b>${approved.length}/${ps.length}</b>products approved</div><div><b>${approved.length ? Math.round(edited / approved.length * 100) : 0}%</b>edited by a person before approval</div><div><b>${ai.length ? Math.round(ai.filter(d => d.result === "fail").length / ai.length * 100) : 0}%</b>of AI drafts blocked by checks</div><div><b>${(minutes / 60).toFixed(1)} h</b>estimated time saved</div></div>
+  <div class="cols2"><section class="card"><h3>By client</h3><table><tr><th>Client</th><th>Products</th><th>Approved</th><th>To review</th></tr>
+    ${state.brands.map(b => { const bp = ps.filter(p => p.brand === b.slug); return `<tr><td>${h(b.name)}</td><td>${bp.length}</td><td>${bp.filter(p => latest(p)?.status === "approved").length}</td><td>${bp.filter(p => q.includes(p)).length}</td></tr>`; }).join("")}</table></section>
+  <section class="card"><h3>Checks that flag AI drafts most</h3>${bars(Object.entries(fails).sort((a, b) => b[1] - a[1]))}<p class="muted small">Counted on AI-written drafts before anyone edits them. A check that keeps failing for one client means their prompt needs work.</p></section></div>
+  <div class="cols2"><section class="card"><h3>Version chosen</h3>${bars([["Descriptive", chosen.descriptive], ["Short and punchy", chosen.punchy]])}<p class="muted small">Shows each client's preferred style over time, so the default can be tuned.</p></section>
+  <section class="card"><h3>About the time estimate</h3><p class="muted">Assumes about 25 minutes to write a product's copy and SEO text by hand, and about 5 minutes to review and approve an AI draft, so roughly 20 minutes saved per approved product. These are assumptions: swap in the agency's own figures.</p></section></div>`;
+}
+function choiceView(p) {
+  const b = brand(p.brand);
+  return `<section class="card"><h3>Pick a version</h3><p class="muted">${p.choice.source === "claude" ? "Claude wrote two versions" : "Two saved sample versions (written in advance)"} in ${h(b.name)}'s voice. Both have been checked.</p>
+    ${p.choice.source === "demo" && p.sku === "CW-NIGHT-50" ? '<p class="note">The descriptive sample deliberately includes a medical claim, so you can see the checks block it and try "Suggest a fix".</p>' : ""}
+    <div class="choices">${Object.entries(p.choice.variants).map(([k, v]) => `<div class="choice"><div class="row" style="margin:0"><h4>${VARIANTS[k]}</h4>${RES[v.result]}</div>
+      <p class="lead">${highlight(v.copy.short_description, flagged(v.checks))}</p><div class="desc">${highlight(v.copy.description, flagged(v.checks))}</div>
+      ${v.checks.filter(c => c.status !== "pass").map(c => `<p class="small" style="margin:0;color:var(--${c.status === "fail" ? "red" : "amber"})">${c.status === "fail" ? "✕" : "!"} ${h(c.label)}: ${h(c.detail)}</p>`).join("")}
+      <button type="button" data-choose="${k}">Use this version</button></div>`).join("")}</div></section>`;
+}
 function productView(p) {
-  const b = brand(p.brand), d = latest(p), edit = d && d.status === "draft";
-  const icon = { pass: "✓", warn: "!", fail: "✕" };
+  const b = brand(p.brand), d = latest(p), edit = d && d.status === "draft" && !p.choice;
+  const icon = { pass: "✓", warn: "!", fail: "✕" }, nx = nextToReview(p);
   const left = `<aside><section class="card"><h3>${h(p.name)}</h3><p class="muted">${h(p.sku)} · ${h(b.name)}</p><h4>Product facts</h4><pre>${h(p.facts)}</pre></section>
-    <section class="card"><h4>Brand voice</h4><p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", "))}</p><p class="muted small">${h(b.rules.banned_reason)}</p></section></aside>`;
-  if (!d) return flashHtml() + `<p class="crumb"><a href="#/">← All products</a></p><div class="cols">${left}<div><section class="card"><p>No copy written yet.</p><button id="genBtn">Write copy</button></section></div></div>`;
-  const src = d.source === "claude" ? "Written by Claude" : d.source === "demo" ? "Saved sample" : "Written by hand";
+    <section class="card"><h4>Brand voice</h4><p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", ") || "None")}</p><p class="muted small">${h(b.rules.banned_reason)}</p><a class="small" href="#/client/${h(b.slug)}">Edit ${h(b.name)}'s rules →</a></section></aside>`;
+  const head = flashHtml() + `<div class="row" style="justify-content:space-between;margin-bottom:12px">${crumb}${nx ? `<a href="#/p/${nx.id}">Next to review: ${h(nx.name)} →</a>` : ""}</div>`;
+  if (p.choice) return head + `<div class="cols">${left}<div>${choiceView(p)}</div></div>`;
+  if (!d) return head + `<div class="cols">${left}<div><section class="card"><p>No copy written yet.</p><button id="genBtn">Write copy</button></section></div></div>`;
+  const src = (d.source === "claude" ? "Written by Claude" : d.source === "demo" ? "Saved sample" : "Written by hand") + (d.variant ? ` (${VARIANTS[d.variant].toLowerCase()})` : "");
+  const flags = flagged(d.checks), withTerms = FIELDS.filter(f => flags.some(({ t }) => termRegex(t).test(d.copy[f] || "")));
   const domain = b.name.toLowerCase().replace(/[^a-z]/g, "");
-  return flashHtml() + `<p class="crumb"><a href="#/">← All products</a></p><div class="cols">${left}<div>
-  <section class="card"><div class="row"><h3>Version ${d.version}</h3>${badge(d)}<span class="muted small">${src}${d.edited ? ", edited by a person" : ""} · ${d.created}</span></div>
-    ${d.source === "demo" && p.sku === "CW-NIGHT-50" && d.version === 1 && edit ? '<p class="note">This sample deliberately includes a phrase that breaks the client\'s rules, so you can see the checks block it. Remove it, save, and the checks pass.</p>' : ""}
-    <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
+  return head + `<div class="cols">${left}<div>
+  <section class="card"><div class="row"><h3>Version ${d.version}</h3>${badge(p)}<span class="muted small">${src}${d.edited ? ", edited" + (d.note ? " (" + h(d.note) + ")" : " by a person") : ""} · ${d.created}</span></div>
+    <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea id="t-${f}" name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
     <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
-      : `<span class="muted">Approved ${d.reviewed}. Included in the CSV export.</span><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
-  <section class="card"><h3>Checks</h3><ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul></section>
+      : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
+  ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this request goes to the client's WooCommerce site through its REST API. Here it's shown, not sent.</p><div class="code">${h(p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
+  <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && withTerms.length ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
+    <ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul>
+    ${withTerms.length ? `<h4>Where the problems are</h4>${withTerms.map(f => `<p class="small muted" style="margin:8px 0 0">${LABELS[f]}</p><div class="hl">${highlight(d.copy[f], flags)}</div>`).join("")}` : ""}</section>
   <div class="cols2"><section class="card"><h4>Shop preview</h4><div class="shop"><h3>${h(d.copy.title)}</h3><p class="lead">${h(d.copy.short_description)}</p>${toHtml(d.copy.description)}</div></section>
   <section class="card"><h4>Google preview</h4><div class="serp"><span class="u">www.${domain}.co.uk › products</span><span class="t">${h(d.copy.meta_title.length > 63 ? d.copy.meta_title.slice(0, 62) + "…" : d.copy.meta_title)}</span><span class="d">${h(d.copy.meta_description.length > 163 ? d.copy.meta_description.slice(0, 162) + "…" : d.copy.meta_description)}</span></div></section></div>
-  ${p.drafts.length > 1 ? `<section class="card"><h4>History</h4><table><tr><th>Version</th><th>Status</th><th>Checks</th><th>Source</th><th>Created</th></tr>${p.drafts.map(x => `<tr><td>${x.version}</td><td>${x.status}</td><td>${x.result}</td><td>${x.source}${x.edited ? " (edited)" : ""}</td><td>${x.created}</td></tr>`).join("")}</table></section>` : ""}
+  ${p.drafts.length > 1 ? `<section class="card"><h4>History</h4><table><tr><th>Version</th><th>Status</th><th>Checks</th><th>Source</th><th>Created</th></tr>${p.drafts.map(x => `<tr><td>${x.version}</td><td>${x.status}</td><td>${x.result}</td><td>${x.source}${x.variant ? ", " + VARIANTS[x.variant].toLowerCase() : ""}${x.edited ? " (" + (x.note || "edited") + ")" : ""}</td><td>${x.created}</td></tr>`).join("")}</table></section>` : ""}
   </div></div>`;
 }
 
+/* ---------- Router and event wiring ---------- */
+function spin(btn, text) { btn.disabled = true; btn.innerHTML = `<span class="spin"></span>${text}`; }
+async function writeAll() {
+  const todo = state.products.filter(p => !p.drafts.length && !p.choice), box = $("#batchProgress");
+  let done = 0, failed = 0; busy = true;
+  for (const p of todo) {
+    box.innerHTML = `<p class="muted small">Writing ${done + failed + 1} of ${todo.length}: ${h(p.name)}…</p><div class="progress"><span style="width:${Math.round((done + failed) / todo.length * 100)}%"></span></div>`;
+    try { await write(p); done++; } catch (e) { failed++; }
+  }
+  busy = false;
+  flash = [`Wrote copy for ${done} product${done === 1 ? "" : "s"}.${failed ? ` ${failed} couldn't be written (live writing needs claude.ai).` : ""} Pick a version for each in the review queue.`, failed && !done ? "err" : "ok"];
+  render();
+}
 function render() {
-  const hash = location.hash || "#/", m = hash.match(/^#\/p\/(\d+)/);
+  const hash = location.hash || "#/", m = hash.match(/^#\/p\/(\d+)/), cm = hash.match(/^#\/client\/([\w-]+)/);
   const p = m && state.products.find(x => x.id === +m[1]);
-  $("#app").innerHTML = hash === "#/new" ? newForm() : p ? productView(p) : home();
+  const app = $("#app");
+  if (hash === "#/new") app.innerHTML = newForm();
+  else if (hash === "#/import") app.innerHTML = importView();
+  else if (hash === "#/clients") app.innerHTML = clientsView();
+  else if (cm) app.innerHTML = clientForm(cm[1] === "new" ? null : brand(cm[1]));
+  else if (hash === "#/data") app.innerHTML = dataView();
+  else if (p) app.innerHTML = productView(p);
+  else app.innerHTML = home();
+
+  const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
+  on("#writeAllBtn", e => { spin(e.currentTarget, "Writing…"); writeAll(); });
+
   if (hash === "#/new") $("#newForm").onsubmit = e => {
-    e.preventDefault(); const f = new FormData(e.target);
-    const sku = f.get("sku").trim(); if (state.products.some(x => x.sku === sku)) { flash = ["That SKU already exists.", "err"]; return render(); }
-    const np = { brand: f.get("brand"), sku, name: f.get("name").trim(), facts: f.get("facts").trim(), id: state.products.length + 1, drafts: [] };
-    state.products.push(np); flash = ["Product added. Now press \"Write copy\".", "ok"]; location.hash = "#/p/" + np.id;
+    e.preventDefault(); const f = new FormData(e.target), sku = f.get("sku").trim();
+    if (state.products.some(x => x.sku === sku)) { flash = ["That SKU already exists.", "err"]; return render(); }
+    const np = { brand: f.get("brand"), sku, name: f.get("name").trim(), facts: f.get("facts").trim(), id: Math.max(0, ...state.products.map(x => x.id)) + 1, drafts: [], choice: null, sent: null };
+    state.products.push(np); flash = ['Product added. Now press "Write copy".', "ok"]; location.hash = "#/p/" + np.id;
+  };
+  if (hash === "#/import") {
+    const load = text => { try { importRows = prepareImport(text); } catch (err) { importRows = null; flash = [err.message, "err"]; } render(); };
+    $("#csvFile").onchange = e => { const file = e.target.files[0]; if (file) file.text().then(load); };
+    on("#sampleBtn", () => load(SAMPLE_CSV));
+    on("#dlSampleBtn", () => save("sample-products.csv", SAMPLE_CSV));
+    on("#doImportBtn", () => {
+      let id = Math.max(0, ...state.products.map(x => x.id)), n = 0;
+      for (const r of importRows.filter(r => !r.problem)) { state.products.push({ brand: r.brand, sku: r.sku, name: r.name, facts: r.facts, id: ++id, drafts: [], choice: null, sent: null }); n++; }
+      importRows = null; flash = [`Imported ${n} products. Press "Write copy" to write them all.`, "ok"]; location.hash = "#/";
+    });
+  }
+  if (cm) $("#clientForm").onsubmit = e => {
+    e.preventDefault(); const v = id => $("#" + id).value.trim();
+    const fact = v("c-reqfact").toLowerCase();
+    const rules = { banned: v("c-banned").split(",").map(s => s.trim()).filter(Boolean), banned_severity: v("c-sev"), banned_reason: v("c-reason"), no_exclamation: $("#c-excl").checked,
+      required_if_fact: fact ? [{ fact, phrase: fact.replace(/s$/, ""), reason: `The facts list ${fact}, so the description must mention them.` }] : [] };
+    let b = cm[1] === "new" ? null : brand(cm[1]);
+    if (!b) { const slug = v("c-name").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "client"; if (brand(slug)) { flash = ["A client with that name already exists.", "err"]; return render(); } b = { slug }; state.brands.push(b); }
+    Object.assign(b, { name: v("c-name"), sector: v("c-sector"), voice: v("c-voice"), rules });
+    let n = 0; for (const p of state.products.filter(p => p.brand === b.slug)) { const d = latest(p); if (d && d.status === "draft") { d.checks = runChecks(d.copy, b, p.facts); d.result = overall(d.checks); n++; } if (p.choice) { for (const x of Object.values(p.choice.variants)) { x.checks = runChecks(x.copy, b, p.facts); x.result = overall(x.checks); } n++; } }
+    flash = [`Saved ${b.name}.${n ? ` Re-checked the copy for ${n} product${n === 1 ? "" : "s"} with the new rules.` : ""}`, "ok"]; location.hash = "#/clients";
   };
   if (!p) return;
-  const gen = $("#genBtn"); if (gen) gen.onclick = async () => {
-    gen.disabled = true; gen.innerHTML = '<span class="spin"></span>Writing…';
-    try { flash = [await write(p), "ok"]; } catch (e) { flash = [e.message || "Something went wrong writing the copy.", "err"]; }
-    render();
-  };
-  const read = () => { const c = {}; for (const f of FIELDS) c[f] = $(`textarea[name=${f}]`).value.trim(); return c; };
-  const save = $("#saveBtn"); if (save) save.onclick = () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, true); flash = ["Changes saved and checked again.", "ok"]; render(); };
-  const appr = $("#approveBtn"); if (appr) appr.onclick = () => { for (const x of p.drafts) if (x.status === "approved") x.status = "replaced"; const cur = latest(p); cur.status = "approved"; cur.reviewed = now(); flash = ["Approved. It will be included in the next export to the shop.", "ok"]; render(); };
-  const rev = $("#reviseBtn"); if (rev) rev.onclick = () => { const cur = latest(p); addDraft(p, cur.copy, cur.source, true); flash = ["Opened a new draft for changes. The approved version stays live until this one is approved.", "ok"]; render(); };
+  document.querySelectorAll("[data-choose]").forEach(btn => btn.onclick = () => { choose(p, btn.dataset.choose); flash = [`Using the ${VARIANTS[btn.dataset.choose].toLowerCase()} version. Edit it if you like, then approve.`, "ok"]; render(); });
+  on("#genBtn", async e => { spin(e.currentTarget, "Writing…"); try { await write(p, !!latest(p)); flash = ["Two versions written. Pick one.", "ok"]; } catch (err) { flash = [err.message || "Something went wrong writing the copy.", "err"]; } render(); });
+  const read = () => { const c = {}; for (const f of FIELDS) c[f] = $("#t-" + f).value.trim(); return c; };
+  on("#saveBtn", () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, { edited: true, variant: cur.variant }); flash = ["Changes saved and checked again.", "ok"]; render(); });
+  on("#fixBtn", async e => { spin(e.currentTarget, "Fixing…"); try { flash = [await suggestFix(p), "ok"]; } catch (err) { flash = [err.message || "Couldn't suggest a fix.", "err"]; } render(); });
+  on("#approveBtn", () => { for (const x of p.drafts) if (x.status === "approved") x.status = "replaced"; const cur = latest(p); cur.status = "approved"; cur.reviewed = now(); p.sent = null; const nx = nextToReview(p); flash = ["Approved." + (nx ? ` Next: ${nx.name}.` : " Nothing else waiting for review."), "ok"]; render(); });
+  on("#sendBtn", () => { p.sent = { at: now(), payload: wooPayload(p, latest(p).copy) }; flash = ["Sent to the shop (simulated). The request is shown below.", "ok"]; render(); });
+  on("#reviseBtn", () => { const cur = latest(p); addDraft(p, cur.copy, cur.source, { edited: true, variant: cur.variant, note: "changes after approval" }); flash = ["Opened a new draft for changes. The approved version stays live until this one is approved.", "ok"]; render(); });
 }
-window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+window.addEventListener("hashchange", () => { if (!busy) { render(); window.scrollTo(0, 0); } });
 
 /* ---------- Export: CSV for WooCommerce's product importer ---------- */
 $("#exportLink").onclick = e => {
@@ -221,21 +426,21 @@ $("#exportLink").onclick = e => {
   const rows = [["SKU","Name","Short description","Description","Meta: _yoast_wpseo_title","Meta: _yoast_wpseo_metadesc"]];
   for (const p of state.products) { const a = p.drafts.find(x => x.status === "approved"); if (a) rows.push([p.sku, a.copy.title, a.copy.short_description, toHtml(a.copy.description), a.copy.meta_title, a.copy.meta_description]); }
   if (rows.length === 1) { flash = ["Nothing approved yet. Approve some copy first.", "err"]; return render(); }
-  const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
-  if (downloadsFn) { downloadsFn.save({ filename: "approved-product-copy.csv", data: csv }).catch(() => {}); return; }
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "approved-product-copy.csv"; document.body.appendChild(a); a.click(); a.remove();
+  save("approved-product-copy.csv", rows.map(r => r.map(csvCell).join(",")).join("\n"));
 };
 
 /* ---------- "How this works" ---------- */
-(() => { const o = $("#howOverlay"), open = () => { o.classList.add("open"); $("#howClose").focus(); }, close = () => o.classList.remove("open");
-  $("#howBtn").onclick = open; $("#howClose").onclick = close; o.addEventListener("click", e => { if (e.target === o) close(); });
-  document.addEventListener("keydown", e => { if (e.key === "Escape") close(); }); })();
+const o = $("#howOverlay"), close = () => o.classList.remove("open");
+$("#howBtn").onclick = () => { o.classList.add("open"); $("#howClose").focus(); };
+$("#howClose").onclick = close; o.addEventListener("click", e => { if (e.target === o) close(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") close(); });
 
 render();
 // Live writing and downloads use the page's Claude capabilities when it's opened on claude.ai.
 (async () => { try { if (window.claude) sampleFn = await window.claude.use("sample"); } catch (e) { sampleFn = null; }
                try { if (window.claude) downloadsFn = await window.claude.use("downloads"); } catch (e) { downloadsFn = null; }
-               render(); })();
+               if (!busy) render(); })();
+}
 </script>
 </body>
 </html>
