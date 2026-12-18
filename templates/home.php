@@ -18,4 +18,4 @@
     <?php endforeach; ?>
   </table>
 </section>
-<p class="muted small">Fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required) and a skincare brand (no medical claims). Add your own under Clients. Use Import to load a whole product range from a CSV.</p>
+<p class="muted small">Fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required), a skincare brand (no medical claims) and a toy brand (no safety promises, safety warnings required). Add your own under Clients. Use Import to load a whole product range from a CSV.</p>

@@ -5,7 +5,14 @@
     "sector": "Outdoor clothing",
     "voice": "Practical, friendly and down to earth, like a knowledgeable shop assistant in the Lakes. Short sentences. Talk about real use: wet walks, cold mornings, long days on the fells. British spelling. No hype.",
     "rules": {
-      "banned": ["revolutionary", "game-changer", "game changer", "best ever", "ultimate", "unbeatable"],
+      "banned": [
+        "revolutionary",
+        "game-changer",
+        "game changer",
+        "best ever",
+        "ultimate",
+        "unbeatable"
+      ],
       "banned_severity": "warn",
       "banned_reason": "Fellside's brand guidelines avoid hype words.",
       "no_exclamation": true,
@@ -18,12 +25,25 @@
     "sector": "Artisan food and hampers",
     "voice": "Warm and inviting, focused on taste, texture and how to enjoy it. Mention the small-batch kitchen where relevant. Generous but never twee. British spelling.",
     "rules": {
-      "banned": ["healthy", "superfood", "boosts", "detox", "immune", "guilt-free", "guilt free", "cures"],
+      "banned": [
+        "healthy",
+        "superfood",
+        "boosts",
+        "detox",
+        "immune",
+        "guilt-free",
+        "guilt free",
+        "cures"
+      ],
       "banned_severity": "fail",
       "banned_reason": "Food copy can't make health claims unless they're authorised, so these words are blocked.",
       "no_exclamation": false,
       "required_if_fact": [
-        { "fact": "allergens", "phrase": "allergen", "reason": "The facts list allergens, so the description must mention them." }
+        {
+          "fact": "allergens",
+          "phrase": "allergen",
+          "reason": "The facts list allergens, so the description must mention them."
+        }
       ]
     }
   },
@@ -33,11 +53,52 @@
     "sector": "Skincare",
     "voice": "Calm, clear and honest. Explain what each ingredient does in plain words and who the product suits. No exaggerated promises. British spelling.",
     "rules": {
-      "banned": ["cure", "cures", "treat", "treats", "treatment", "heal", "heals", "eczema", "psoriasis", "acne", "rosacea", "clinically proven", "miracle", "anti-ageing guarantee"],
+      "banned": [
+        "cure",
+        "cures",
+        "treat",
+        "treats",
+        "treatment",
+        "heal",
+        "heals",
+        "eczema",
+        "psoriasis",
+        "acne",
+        "rosacea",
+        "clinically proven",
+        "miracle",
+        "anti-ageing guarantee"
+      ],
       "banned_severity": "fail",
       "banned_reason": "Cosmetics can't claim to treat or cure skin conditions, so medical claims are blocked.",
       "no_exclamation": true,
       "required_if_fact": []
+    }
+  },
+  {
+    "slug": "little-fern",
+    "name": "Little Fern Toys",
+    "sector": "Wooden toys",
+    "voice": "Warm, playful and reassuring for parents, without being babyish. Describe how children play with it and what it's made from. British spelling.",
+    "rules": {
+      "banned": [
+        "unbreakable",
+        "100% safe",
+        "completely safe",
+        "child-proof",
+        "educational guarantee",
+        "guaranteed"
+      ],
+      "banned_severity": "fail",
+      "banned_reason": "Toy copy can't make absolute safety or learning promises.",
+      "no_exclamation": false,
+      "required_if_fact": [
+        {
+          "fact": "warning",
+          "phrase": "warning",
+          "reason": "The facts include a safety warning, so the copy must include it."
+        }
+      ]
     }
   }
 ]

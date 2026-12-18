@@ -47,7 +47,7 @@
     <li>In <b>Clients</b>, change a client's rules or add a new one. Drafts are re-checked straight away.</li>
     <li>Open <b>Data</b> for approval rates, the checks that fail most and an estimate of time saved.</li>
   </ol>
-  <p class="muted small">The seven sample products use copy written in advance so the demo is quick and repeatable. Anything else is written live by Claude when the page is opened on claude.ai. The real app is PHP with MySQL or SQLite; this page runs the same logic in JavaScript. Sending to the shop is simulated here.</p>
+  <p class="muted small">The eight sample products use copy written in advance so the demo is quick and repeatable. Anything else is written live by Claude when the page is opened on claude.ai. The real app is PHP with MySQL or SQLite; this page runs the same logic in JavaScript. Sending to the shop is simulated here.</p>
 </div></div>
 
 <script>
@@ -63,6 +63,7 @@ const VARIANTS = {descriptive:"Descriptive", punchy:"Short and punchy"};
 const $ = s => document.querySelector(s);
 const h = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const poss = n => n.endsWith("s") ? n + "'" : n + "'s";
 const now = () => new Date().toTimeString().slice(0,5);
 
 let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null;
@@ -82,7 +83,7 @@ function runChecks(copy, b, facts) {
   const pm = [...all.matchAll(/£\s?\d[\d,.]*|\d+\s?% off|\bsale\b|\bfree delivery\b|\bdiscount\b/gi)].map(m => m[0]);
   out.push(pm.length ? r("no_price","No prices or offers","fail",`Found "${pm[0]}". Prices and offers come from the shop, so they must not be written into the copy.`, pm) : r("no_price","No prices or offers","pass","No prices, discounts or offers mentioned."));
   const found = rules.banned.filter(w => new RegExp("\\b" + esc(w) + "\\b", "i").test(all));
-  out.push(found.length ? r("banned","Brand and legal wording", rules.banned_severity === "warn" ? "warn" : "fail", `Found: "${found.join('", "')}". ${rules.banned_reason}`, found) : r("banned","Brand and legal wording","pass",`None of ${b.name}'s blocked words are used.`));
+  out.push(found.length ? r("banned","Brand and legal wording", rules.banned_severity === "warn" ? "warn" : "fail", `Found: "${found.join('", "')}". ${rules.banned_reason}`, found) : r("banned","Brand and legal wording","pass",`None of ${poss(b.name)} blocked words are used.`));
   for (const req of rules.required_if_fact || []) {
     if (new RegExp("^\\s*" + esc(req.fact) + "\\s*:", "im").test(facts)) {
       const ok = all.toLowerCase().includes(req.phrase.toLowerCase());
@@ -183,7 +184,7 @@ async function suggestFix(p) {
   addDraft(p, copy, d.source, { edited: true, variant: d.variant, note: "suggested fix" });
   return how + " Read it through, then approve.";
 }
-// In the simulation, the three original sample products are already in the client's shop; anything imported or added is new.
+// In the simulation, the four built-in sample products are already in the client's shop; anything imported or added is new.
 const IN_SHOP = PRODUCTS.map(x => x.sku);
 function wooPayload(p, copy) {
   const base = `https://www.${brand(p.brand).name.toLowerCase().replace(/[^a-z]/g, "")}.co.uk/wp-json/wc/v3/products`;
@@ -267,7 +268,7 @@ function home() {
   <table class="list"><tr><th>Client</th><th>Product</th><th>SKU</th><th>Status</th><th></th></tr>
   ${ps.map(p => `<tr><td>${h(brand(p.brand).name)}</td><td><a href="#/p/${p.id}">${h(p.name)}</a></td><td class="muted">${h(p.sku)}</td><td>${badge(p)}</td><td><a href="#/p/${p.id}">Open →</a></td></tr>`).join("")}
   </table></section>
-  <p class="muted small">Fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required) and a skincare brand (no medical claims). Add your own under Clients.</p>`;
+  <p class="muted small">Fictional clients with different rules: an outdoor clothing brand (no hype words), a food brand (no health claims, allergens required), a skincare brand (no medical claims) and a toy brand (no safety promises, safety warnings required). Add your own under Clients.</p>`;
 }
 function newForm() {
   return flashHtml() + `<section class="card narrow"><h2>Add a product</h2>
@@ -327,7 +328,7 @@ function dataView() {
 }
 function choiceView(p) {
   const b = brand(p.brand);
-  return `<section class="card"><h3>Pick a version</h3><p class="muted">${p.choice.source === "claude" ? "Claude wrote two versions" : "Two saved sample versions (written in advance)"} in ${h(b.name)}'s voice. Both have been checked.</p>
+  return `<section class="card"><h3>Pick a version</h3><p class="muted">${p.choice.source === "claude" ? "Claude wrote two versions" : "Two saved sample versions (written in advance)"} in ${h(poss(b.name))} voice. Both have been checked.</p>
     ${p.choice.source === "demo" && p.sku === "CW-NIGHT-50" ? '<p class="note">The descriptive sample deliberately includes a medical claim, so you can see the checks block it and try "Suggest a fix".</p>' : ""}
     <div class="choices">${Object.entries(p.choice.variants).map(([k, v]) => `<div class="choice"><div class="row" style="margin:0"><h4>${VARIANTS[k]}</h4>${RES[v.result]}</div>
       <p class="lead">${highlight(v.copy.short_description, flagged(v.checks))}</p><div class="desc">${highlight(v.copy.description, flagged(v.checks))}</div>
@@ -338,7 +339,7 @@ function productView(p) {
   const b = brand(p.brand), d = latest(p), edit = d && d.status === "draft" && !p.choice;
   const icon = { pass: "✓", warn: "!", fail: "✕" }, nx = nextToReview(p);
   const left = `<aside><section class="card"><h3>${h(p.name)}</h3><p class="muted">${h(p.sku)} · ${h(b.name)}</p><h4>Product facts</h4><pre>${h(p.facts)}</pre></section>
-    <section class="card"><h4>Brand voice</h4><p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", ") || "None")}</p><p class="muted small">${h(b.rules.banned_reason)}</p><a class="small" href="#/client/${h(b.slug)}">Edit ${h(b.name)}'s rules →</a></section></aside>`;
+    <section class="card"><h4>Brand voice</h4><p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", ") || "None")}</p><p class="muted small">${h(b.rules.banned_reason)}</p><a class="small" href="#/client/${h(b.slug)}">Edit ${h(poss(b.name))} rules →</a></section></aside>`;
   const head = flashHtml() + `<div class="row" style="justify-content:space-between;margin-bottom:12px">${crumb}${nx ? `<a href="#/p/${nx.id}">Next to review: ${h(nx.name)} →</a>` : ""}</div>`;
   if (p.choice) return head + `<div class="cols">${left}<div>${choiceView(p)}</div></div>`;
   if (!d) return head + `<div class="cols">${left}<div><section class="card"><p>No copy written yet.</p><button id="genBtn">Write copy</button></section></div></div>`;
@@ -350,7 +351,7 @@ function productView(p) {
     <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea id="t-${f}" name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
     <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
       : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="exportBtn">Export CSV</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
-  ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this goes to the client's WooCommerce site through its REST API. Here it's shown, not sent. In this demo, the three original sample products are already in the shop; imported and new products aren't.</p><p class="small">${p.sent.payload.created ? "<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it." : "<b>Existing product:</b> its title, descriptions and SEO fields are updated."}</p><div class="code">${h(p.sent.payload.lookup + "\n\n" + p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
+  ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this goes to the client's WooCommerce site through its REST API. Here it's shown, not sent. In this demo, the four built-in products are already in the shop; imported and new products aren't.</p><p class="small">${p.sent.payload.created ? "<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it." : "<b>Existing product:</b> its title, descriptions and SEO fields are updated."}</p><div class="code">${h(p.sent.payload.lookup + "\n\n" + p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
   <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && withTerms.length ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
     <ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul>
     ${withTerms.length ? `<h4>Where the problems are</h4>${withTerms.map(f => `<p class="small muted" style="margin:8px 0 0">${LABELS[f]}</p><div class="hl">${highlight(d.copy[f], flags)}</div>`).join("")}` : ""}</section>

@@ -18,6 +18,9 @@ function view(string $name, array $vars = []): string
     return (string)ob_get_clean();
 }
 
+/** Possessive form: "Fellside Outdoor's", but "Little Fern Toys'". */
+function poss(string $name): string { return $name . (str_ends_with($name, 's') ? "'" : "'s"); }
+
 /** Turn plain-text copy into shop HTML: paragraphs, and "- " lines as a bullet list. */
 function toHtml(string $text): string
 {

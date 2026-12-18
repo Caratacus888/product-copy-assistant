@@ -20,7 +20,7 @@ $pid = (int)$product['id'];
       <h4>Blocked words (<?= ($brand['rules']['banned_severity'] ?? 'fail') === 'warn' ? 'warning' : 'must fix' ?>)</h4>
       <p class="muted"><?= h(implode(', ', $brand['rules']['banned'] ?? []) ?: 'None') ?></p>
       <p class="muted small"><?= h($brand['rules']['banned_reason'] ?? '') ?></p>
-      <a class="small" href="<?= url(['page' => 'client', 'id' => $brand['id']]) ?>">Edit <?= h($brand['name']) ?>'s rules →</a>
+      <a class="small" href="<?= url(['page' => 'client', 'id' => $brand['id']]) ?>">Edit <?= h(poss($brand['name'])) ?> rules →</a>
     </section>
   </aside>
   <div>
@@ -28,7 +28,7 @@ $pid = (int)$product['id'];
   <?php if ($choice): ?>
     <section class="card">
       <h3>Pick a version</h3>
-      <p class="muted"><?= $choice['source'] === 'claude' ? 'Claude wrote two versions' : 'Two saved sample versions (written in advance)' ?> in <?= h($brand['name']) ?>'s voice. Both have been checked.</p>
+      <p class="muted"><?= $choice['source'] === 'claude' ? 'Claude wrote two versions' : 'Two saved sample versions (written in advance)' ?> in <?= h(poss($brand['name'])) ?> voice. Both have been checked.</p>
       <?php if ($choice['source'] === 'demo' && $product['sku'] === 'CW-NIGHT-50'): ?>
         <p class="note">The descriptive sample deliberately includes a medical claim, so you can see the checks block it and try "Suggest a fix".</p>
       <?php endif; ?>
@@ -85,7 +85,7 @@ $pid = (int)$product['id'];
     <?php if ($sent): ?>
     <section class="card">
       <h3><?= $sent['simulated'] ? 'Sent to the shop (simulated)' : 'Sent to the shop' ?></h3>
-      <p class="muted small"><?= $sent['simulated'] ? "No WooCommerce keys are set in .env, so this request was built and logged but not sent. In the simulation, the three original sample products are already in the shop; imported and new products aren't." : h($sent['response']) ?></p>
+      <p class="muted small"><?= $sent['simulated'] ? "No WooCommerce keys are set in .env, so this request was built and logged but not sent. In the simulation, the four built-in products are already in the shop; imported and new products aren't." : h($sent['response']) ?></p>
       <p class="small"><?= !empty($sent['request']['created']) ? '<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it.' : '<b>Existing product:</b> its title, descriptions and SEO fields are updated.' ?></p>
       <div class="code"><?= h(($sent['request']['lookup'] ?? '') . "\n\n" . $sent['request']['method'] . ' ' . $sent['request']['url'] . "\n\n" . json_encode($sent['request']['body'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)) ?></div>
     </section>

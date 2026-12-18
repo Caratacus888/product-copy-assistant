@@ -36,6 +36,7 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 | Fellside Outdoor | Outdoor clothing | Hype words ("ultimate", "game-changer") give a warning; no exclamation marks |
 | Marlow Pantry | Artisan food | Health claims are blocked; allergens must be mentioned if listed |
 | Clearwell Skin | Skincare | Medical claims ("treats", "eczema", "clinically proven") are blocked |
+| Little Fern Toys | Wooden toys | Absolute safety promises ("unbreakable", "100% safe") are blocked; safety warnings must be included if listed |
 
 ## Run it
 
@@ -46,7 +47,7 @@ cp .env.example .env          # optional: add keys (see below)
 php -S localhost:8000 -t public
 ```
 
-Open http://localhost:8000. With no keys it runs in **demo mode**: the seven sample products (three built in, four in the sample import file) use copy written in advance, so the whole flow can be shown without any setup. The skincare sample's descriptive version deliberately includes a medical claim so you can see the checks block it.
+Open http://localhost:8000. With no keys it runs in **demo mode**: the eight sample products (four built in, four in the sample import file) use copy written in advance, so the whole flow can be shown without any setup. The skincare sample's descriptive version deliberately includes a medical claim so you can see the checks block it.
 
 Settings in `.env`:
 
@@ -60,7 +61,7 @@ Settings in `.env`:
 php tests/run.php
 ```
 
-38 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
+42 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 

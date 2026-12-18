@@ -52,7 +52,7 @@ final class Checks
             $sev = ($rules['banned_severity'] ?? 'fail') === 'warn' ? 'warn' : 'fail';
             $results[] = self::r('banned', 'Brand and legal wording', $sev, 'Found: "' . implode('", "', $found) . '". ' . ($rules['banned_reason'] ?? ''), $found);
         } else {
-            $results[] = self::r('banned', 'Brand and legal wording', 'pass', 'None of ' . $brand['name'] . "'s blocked words are used.");
+            $results[] = self::r('banned', 'Brand and legal wording', 'pass', 'None of ' . $brand['name'] . (str_ends_with($brand['name'], 's') ? "'" : "'s") . ' blocked words are used.');
         }
 
         // 4. Required mentions (e.g. allergens for food)

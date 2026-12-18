@@ -41,6 +41,6 @@ $writer = new Copywriter(
 );
 
 // Sending to the shop: live if WooCommerce API keys are set, otherwise simulated.
-// In the simulation, the three original sample products count as already being in the shop.
+// In the simulation, the four built-in sample products count as already being in the shop.
 $shop = new WooClient(env('WC_URL'), env('WC_KEY'), env('WC_SECRET'),
     array_column(json_decode((string)file_get_contents($dataDir . '/products.json'), true), 'sku'));

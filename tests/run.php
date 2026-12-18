@@ -29,6 +29,7 @@ $expected = [
     'FS-SCAF-JKT' => ['descriptive' => 'warn', 'punchy' => 'pass'],
     'MP-CHILLI-220' => ['descriptive' => 'pass', 'punchy' => 'pass'],
     'CW-NIGHT-50' => ['descriptive' => 'fail', 'punchy' => 'pass'],
+    'LF-RAINBOW-7' => ['descriptive' => 'pass', 'punchy' => 'fail'],
 ];
 foreach ($expected as $sku => $want) {
     $p = $products[$sku];
@@ -61,6 +62,10 @@ test('a number not in the facts is flagged', status(Checks::run($c, $fs, $jacket
 $c = $base; $c['meta_title'] = '';
 test('an empty field fails', status(Checks::run($c, $mp, $jam), 'complete') === 'fail');
 
+$lf = $brands['little-fern']; $toy = $products['LF-RAINBOW-7']['facts'];
+test('a toy missing its safety warning fails', status(Checks::run($demo['LF-RAINBOW-7']['punchy'], $lf, $toy), 'required_warning') === 'fail');
+$c = $demo['LF-RAINBOW-7']['descriptive']; $c['short_description'] = 'Completely safe and unbreakable.';
+test('absolute safety promises are blocked for the toy brand', status(Checks::run($c, $lf, $toy), 'banned') === 'fail');
 test('"wholesale" is not mistaken for "sale"', status(Checks::run(['description' => 'Available wholesale'] + $base, $mp, $jam), 'no_price') === 'pass');
 
 echo "Highlighting and fixing\n";
@@ -95,7 +100,7 @@ test('demo mode refuses new products instead of inventing copy', $threw);
 echo "Database, import and shop\n";
 $repo = Repo::connect('sqlite::memory:');
 $repo->seed($data);
-test('three clients and three products are loaded', count($repo->brands()) === 3 && count($repo->productList()) === 3);
+test('four clients and four products are loaded', count($repo->brands()) === 4 && count($repo->productList()) === 4);
 $rows = Importer::prepare(file_get_contents("$data/sample-batch.csv"), $repo);
 test('the sample CSV gives 4 ready rows', count($rows) === 4 && !array_filter(array_column($rows, 'problem')));
 test('facts separated by | become one per line', substr_count($rows[0]['facts'], "\n") === 4);
