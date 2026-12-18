@@ -59,6 +59,7 @@ mark{border-radius:3px;padding:0 2px}mark.fail{background:#fbd0cc;color:#7a1610}
 .chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:auto;margin:0}
 .progress{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--brand);width:0}
 .inline{display:inline}
+a.btnlink{display:inline-block;font-weight:600;color:var(--brand);border:1px solid var(--brand);border-radius:8px;padding:8px 16px;text-decoration:none;background:#fff}
 
 .demo-note{background:var(--brandbg);color:#3d2a8a;padding:8px 28px;font-size:13.5px;border-bottom:1px solid #ddd3fb}
 .howlink{font-weight:600;font-size:14px;background:none;border:1px solid var(--brand);color:var(--brand);border-radius:999px;padding:4px 12px}
@@ -395,7 +396,7 @@ function productView(p) {
   <section class="card"><div class="row"><h3>Version ${d.version}</h3>${badge(p)}<span class="muted small">${src}${d.edited ? ", edited" + (d.note ? " (" + h(d.note) + ")" : " by a person") : ""} · ${d.created}</span></div>
     <form id="copyForm">${FIELDS.map(f => `<label>${LABELS[f]}${f.startsWith("meta") ? `<span class="hint">${(d.copy[f] || "").length} characters</span>` : ""}<textarea id="t-${f}" name="${f}" rows="${f === "description" ? 11 : (f === "title" || f === "meta_title") ? 1 : 2}" ${edit ? "" : "readonly"}>${h(d.copy[f])}</textarea></label>`).join("")}
     <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
-      : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
+      : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="exportBtn">Export CSV</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
   ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this request goes to the client's WooCommerce site through its REST API. Here it's shown, not sent.</p><div class="code">${h(p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
   <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && withTerms.length ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
     <ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul>
@@ -470,18 +471,19 @@ function render() {
   on("#fixBtn", async e => { spin(e.currentTarget, "Fixing…"); try { flash = [await suggestFix(p), "ok"]; } catch (err) { flash = [err.message || "Couldn't suggest a fix.", "err"]; } render(); });
   on("#approveBtn", () => { for (const x of p.drafts) if (x.status === "approved") x.status = "replaced"; const cur = latest(p); cur.status = "approved"; cur.reviewed = now(); p.sent = null; const nx = nextToReview(p); flash = ["Approved." + (nx ? ` Next: ${nx.name}.` : " Nothing else waiting for review."), "ok"]; render(); });
   on("#sendBtn", () => { p.sent = { at: now(), payload: wooPayload(p, latest(p).copy) }; flash = ["Sent to the shop (simulated). The request is shown below.", "ok"]; render(); });
+  on("#exportBtn", exportCsv);
   on("#reviseBtn", () => { const cur = latest(p); addDraft(p, cur.copy, cur.source, { edited: true, variant: cur.variant, note: "changes after approval" }); flash = ["Opened a new draft for changes. The approved version stays live until this one is approved.", "ok"]; render(); });
 }
 window.addEventListener("hashchange", () => { if (!busy) { render(); window.scrollTo(0, 0); } });
 
 /* ---------- Export: CSV for WooCommerce's product importer ---------- */
-$("#exportLink").onclick = e => {
-  e.preventDefault();
+function exportCsv() {
   const rows = [["SKU","Name","Short description","Description","Meta: _yoast_wpseo_title","Meta: _yoast_wpseo_metadesc"]];
   for (const p of state.products) { const a = p.drafts.find(x => x.status === "approved"); if (a) rows.push([p.sku, a.copy.title, a.copy.short_description, toHtml(a.copy.description), a.copy.meta_title, a.copy.meta_description]); }
   if (rows.length === 1) { flash = ["Nothing approved yet. Approve some copy first.", "err"]; return render(); }
   save("approved-product-copy.csv", rows.map(r => r.map(csvCell).join(",")).join("\n"));
-};
+}
+$("#exportLink").onclick = e => { e.preventDefault(); exportCsv(); };
 
 /* ---------- "How this works" ---------- */
 const o = $("#howOverlay"), close = () => o.classList.remove("open");

@@ -52,3 +52,4 @@ mark{border-radius:3px;padding:0 2px}mark.fail{background:#fbd0cc;color:#7a1610}
 .chk{display:flex;gap:8px;align-items:center;font-weight:400}.chk input{width:auto;margin:0}
 .progress{height:8px;background:var(--bg);border-radius:4px;overflow:hidden;margin:8px 0}.progress span{display:block;height:100%;background:var(--brand);width:0}
 .inline{display:inline}
+a.btnlink{display:inline-block;font-weight:600;color:var(--brand);border:1px solid var(--brand);border-radius:8px;padding:8px 16px;text-decoration:none;background:#fff}

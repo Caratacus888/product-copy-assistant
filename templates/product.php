@@ -75,6 +75,7 @@ $pid = (int)$product['id'];
         <?php elseif ($d['status'] === 'approved'): ?>
           <span class="muted">Approved <?= h($d['reviewed_at']) ?>.<?= $sent ? ' Sent to the shop ' . h($sent['created_at']) . '.' : '' ?></span>
           <button name="action" value="send"><?= $sent ? 'Send again' : 'Send to shop' ?></button>
+          <a class="btnlink" href="?page=export">Export CSV</a>
           <button name="action" value="revise" class="ghost">Make changes</button>
         <?php endif; ?>
         </div>
