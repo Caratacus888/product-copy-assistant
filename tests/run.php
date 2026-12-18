@@ -100,6 +100,8 @@ $rows = Importer::prepare(file_get_contents("$data/sample-batch.csv"), $repo);
 test('the sample CSV gives 4 ready rows', count($rows) === 4 && !array_filter(array_column($rows, 'problem')));
 test('facts separated by | become one per line', substr_count($rows[0]['facts'], "\n") === 4);
 $rows2 = Importer::prepare("client,sku,name,facts\nNobody Ltd,X1,Thing,Size: 1\nFellside Outdoor,FS-SCAF-JKT,Dup,Size: 1\n", $repo);
+$msg = ''; try { Importer::prepare("SKU,Name,\"Short description\",Description,\"Meta: _yoast_wpseo_title\",\"Meta: _yoast_wpseo_metadesc\"\nA,B,C,D,E,F\n", $repo); } catch (RuntimeException $e) { $msg = $e->getMessage(); }
+test('importing the shop export explains it is finished copy, not facts', str_contains($msg, 'exported from this app'));
 test('unknown clients and duplicate SKUs are flagged', $rows2[0]['problem'] !== '' && $rows2[1]['problem'] === 'SKU already exists');
 $p = $repo->productList()[0];
 $repo->setChoice((int)$p['id'], 'demo', ['descriptive' => ['copy' => $base], 'punchy' => ['copy' => $base]]);

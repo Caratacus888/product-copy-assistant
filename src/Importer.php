@@ -14,8 +14,12 @@ final class Importer
         if (!$lines) return [];
         $head = array_map(fn($h) => strtolower(trim($h)), $lines[0]);
         $ix = array_flip($head);
+        if (isset($ix['meta: _yoast_wpseo_title']) || (isset($ix['short description']) && !isset($ix['facts']))) {
+            // Someone has tried to import the shop export (finished copy) instead of product facts
+            throw new RuntimeException("This looks like a file exported from this app: finished copy for the WooCommerce shop, not product facts. To write copy, import a CSV with the columns client, sku, name and facts, like the sample file.");
+        }
         foreach (['client', 'sku', 'name', 'facts'] as $col) {
-            if (!isset($ix[$col])) throw new RuntimeException('The CSV needs the columns client, sku, name and facts.');
+            if (!isset($ix[$col])) throw new RuntimeException('The CSV needs the columns client, sku, name and facts. Download the sample file to see the format.');
         }
         $brands = $repo->brands();
         $seen = [];

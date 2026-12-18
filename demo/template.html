@@ -212,7 +212,8 @@ function parseCsv(text) {
 function prepareImport(text) {
   const rows = parseCsv(text); if (!rows.length) return [];
   const head = rows[0].map(x => x.trim().toLowerCase()), ix = k => head.indexOf(k);
-  if (["client","sku","name","facts"].some(k => ix(k) < 0)) throw new Error("The CSV needs the columns client, sku, name and facts.");
+  if (ix("meta: _yoast_wpseo_title") >= 0 || (ix("short description") >= 0 && ix("facts") < 0)) throw new Error("This looks like a file exported from this app: finished copy for the WooCommerce shop, not product facts. To write copy, import a CSV with the columns client, sku, name and facts, like the sample file.");
+  if (["client","sku","name","facts"].some(k => ix(k) < 0)) throw new Error("The CSV needs the columns client, sku, name and facts. Download the sample file to see the format.");
   const seen = new Set();
   return rows.slice(1).map(r => {
     const client = (r[ix("client")] || "").trim(), b = state.brands.find(x => x.name.toLowerCase() === client.toLowerCase() || x.slug === client.toLowerCase());

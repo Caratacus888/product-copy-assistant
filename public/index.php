@@ -65,7 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ? (string)file_get_contents($dataDir . '/sample-batch.csv')
                     : (string)@file_get_contents($_FILES['csv']['tmp_name'] ?? '');
                 if ($csv === '') { flash('Choose a CSV file first.', 'err'); go(['page' => 'import']); }
-                $_SESSION['import'] = Importer::prepare($csv, $repo);
+                try { $_SESSION['import'] = Importer::prepare($csv, $repo); }
+                catch (RuntimeException $e) { unset($_SESSION['import']); flash($e->getMessage(), 'err'); }
                 go(['page' => 'import']);
 
             case 'import_confirm':
