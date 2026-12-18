@@ -65,7 +65,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ? (string)file_get_contents($dataDir . '/sample-batch.csv')
                     : (string)@file_get_contents($_FILES['csv']['tmp_name'] ?? '');
                 if ($csv === '') { flash('Choose a CSV file first.', 'err'); go(['page' => 'import']); }
-                try { $_SESSION['import'] = Importer::prepare($csv, $repo); }
+                $_SESSION['import_client'] = (int)($_POST['client_id'] ?? 0);
+                try { $_SESSION['import'] = Importer::prepare($csv, $repo, $_SESSION['import_client'] ?: null); }
                 catch (RuntimeException $e) { unset($_SESSION['import']); flash($e->getMessage(), 'err'); }
                 go(['page' => 'import']);
 
@@ -77,7 +78,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $n++;
                 }
                 unset($_SESSION['import']);
-                flash("Imported $n products. Press \"Write copy\" to write them all.");
+                flash("Imported $n product" . ($n === 1 ? '' : 's') . '. Press "Write copy" to write ' . ($n === 1 ? 'it.' : 'them all.'));
                 go();
 
             case 'save_client':
@@ -92,7 +93,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'no_exclamation' => !empty($_POST['no_exclamation']),
                     'required_if_fact' => $fact === '' ? [] : [['fact' => $fact, 'phrase' => rtrim($fact, 's'), 'reason' => "The facts list $fact, so the description must mention them."]],
                 ];
-                $id = $repo->saveBrand($id, $name, $sector, $voice, $rules);
+                $columns = array_values(array_filter(array_map('trim', explode(',', (string)($_POST['template_columns'] ?? '')))));
+                $id = $repo->saveBrand($id, $name, $sector, $voice, $rules, $columns ?: Importer::DEFAULT_COLUMNS);
                 // Re-check waiting drafts and versions against the new rules
                 $brand = $repo->brand($id); $n = 0;
                 foreach ($repo->productsForBrand($id) as $p) {
@@ -175,6 +177,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 // ---------- Downloads ----------
 $page = $_GET['page'] ?? 'home';
+if ($page === 'template' && ($brand = $repo->brand((int)($_GET['id'] ?? 0)))) {
+    header('Content-Type: text/csv; charset=utf-8');
+    header('Content-Disposition: attachment; filename="' . Importer::templateFilename($brand) . '"');
+    echo Importer::template($brand);
+    exit;
+}
 if ($page === 'export' || $page === 'sample_csv') {
     header('Content-Type: text/csv; charset=utf-8');
     if ($page === 'sample_csv') {
@@ -199,7 +207,7 @@ unset($_SESSION['flash']);
 
 $content = match ($page) {
     'new' => view('new', ['brands' => $repo->brands(), 'live' => $writer->isLive()]),
-    'import' => view('import', ['rows' => $_SESSION['import'] ?? null]),
+    'import' => view('import', ['rows' => $_SESSION['import'] ?? null, 'brands' => $repo->brands(), 'clientId' => $_SESSION['import_client'] ?? 0]),
     'clients' => view('clients', ['brands' => $repo->brands(), 'products' => $repo->productList()]),
     'client' => view('client_form', ['brand' => ($_GET['id'] ?? 'new') === 'new' ? null : $repo->brand((int)$_GET['id'])]),
     'data' => view('data', ['brands' => $repo->brands(), 'products' => $repo->productList(), 'drafts' => $repo->allDrafts(), 'queue' => $repo->reviewQueue()]),

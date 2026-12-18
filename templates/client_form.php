@@ -16,6 +16,7 @@
     <label>Why these words are blocked <span class="hint">Shown to reviewers</span><input name="reason" value="<?= h($r['banned_reason'] ?? '') ?>" placeholder="e.g. Food copy can't make health claims."></label>
     <label class="chk"><input type="checkbox" name="no_exclamation" value="1" <?= !empty($r['no_exclamation']) ? 'checked' : '' ?>> No exclamation marks</label>
     <label>Required mention <span class="hint">Optional. If the facts have this line, the copy must mention it (e.g. allergens)</span><input name="required_fact" value="<?= h($req) ?>" placeholder="e.g. allergens"></label>
+    <label>Template columns <span class="hint">The facts this client's products usually have, separated by commas. Used for their import spreadsheet.</span><input name="template_columns" value="<?= h(implode(', ', $brand['template_columns'] ?? Importer::DEFAULT_COLUMNS)) ?>"></label>
     <button><?= $brand ? 'Save and re-check drafts' : 'Add client' ?></button>
   </form>
 </section>

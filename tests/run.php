@@ -107,6 +107,14 @@ test('facts separated by | become one per line', substr_count($rows[0]['facts'],
 $rows2 = Importer::prepare("client,sku,name,facts\nNobody Ltd,X1,Thing,Size: 1\nFellside Outdoor,FS-SCAF-JKT,Dup,Size: 1\n", $repo);
 $msg = ''; try { Importer::prepare("SKU,Name,\"Short description\",Description,\"Meta: _yoast_wpseo_title\",\"Meta: _yoast_wpseo_metadesc\"\nA,B,C,D,E,F\n", $repo); } catch (RuntimeException $e) { $msg = $e->getMessage(); }
 test('importing the shop export explains it is finished copy, not facts', str_contains($msg, 'exported from this app'));
+$hat = $repo->brandBySlug('marlow-pantry');
+$tpl = Importer::template($hat);
+test("each client's template has a column for each of their facts", str_contains($tpl, 'sku,name,Size,Ingredients,Allergens'));
+$filled = $tpl . "MP-FUDGE-150,Sea Salt Fudge 150g,150 g,\"sugar, butter, cream, sea salt\",milk,,,,,Hand-cut | Gift box\n";
+$rowsT = Importer::prepare($filled, $repo, (int)$hat['id']);
+test('a filled-in template imports, with each column as a fact', count($rowsT) === 1 && $rowsT[0]['problem'] === '' && str_contains($rowsT[0]['facts'], "Allergens: milk") && str_contains($rowsT[0]['facts'], 'Gift box'));
+$msg = ''; try { Importer::prepare($filled, $repo); } catch (RuntimeException $e) { $msg = $e->getMessage(); }
+test('a template without a chosen client asks for one', str_contains($msg, 'Choose which client'));
 test('unknown clients and duplicate SKUs are flagged', $rows2[0]['problem'] !== '' && $rows2[1]['problem'] === 'SKU already exists');
 $p = $repo->productList()[0];
 $repo->setChoice((int)$p['id'], 'demo', ['descriptive' => ['copy' => $base], 'punchy' => ['copy' => $base]]);

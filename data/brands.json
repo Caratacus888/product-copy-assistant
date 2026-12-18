@@ -17,7 +17,17 @@
       "banned_reason": "Fellside's brand guidelines avoid hype words.",
       "no_exclamation": true,
       "required_if_fact": []
-    }
+    },
+    "template_columns": [
+      "Material",
+      "Insulation",
+      "Waterproofing",
+      "Weight",
+      "Sizes",
+      "Colours",
+      "Pockets",
+      "Care"
+    ]
   },
   {
     "slug": "marlow-pantry",
@@ -45,7 +55,16 @@
           "reason": "The facts list allergens, so the description must mention them."
         }
       ]
-    }
+    },
+    "template_columns": [
+      "Size",
+      "Ingredients",
+      "Allergens",
+      "Dietary",
+      "Made",
+      "Storage",
+      "Serving ideas"
+    ]
   },
   {
     "slug": "clearwell",
@@ -73,7 +92,16 @@
       "banned_reason": "Cosmetics can't claim to treat or cure skin conditions, so medical claims are blocked.",
       "no_exclamation": true,
       "required_if_fact": []
-    }
+    },
+    "template_columns": [
+      "Size",
+      "Type",
+      "Key ingredients",
+      "Suitable for",
+      "How to use",
+      "Fragrance-free",
+      "Cruelty-free"
+    ]
   },
   {
     "slug": "little-fern",
@@ -99,6 +127,15 @@
           "reason": "The facts include a safety warning, so the copy must include it."
         }
       ]
-    }
+    },
+    "template_columns": [
+      "Material",
+      "Finish",
+      "Pieces",
+      "Size",
+      "Age",
+      "Warning",
+      "Care"
+    ]
   }
 ]

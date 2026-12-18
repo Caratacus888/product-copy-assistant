@@ -10,7 +10,7 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 
 ## The idea: AI writes, rules and a person decide
 
-1. **Facts in.** One product, or a whole range from a CSV (client, sku, name, facts).
+1. **Facts in.** One product, or a whole range from the client's filled-in spreadsheet template.
 2. **AI writes two versions.** Claude writes a descriptive version and a short, punchy version of the title, short description, full description, SEO title and SEO description, in the client's brand voice, using only the facts it's given.
 3. **Rules check both.** Fixed checks run on every version:
    - **Fail (can't be approved):** prices or offers in the copy, the client's banned words (health claims for food, medical claims for skincare), a missing allergen mention when the facts list allergens, empty fields.
@@ -22,7 +22,8 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 
 | | |
 | --- | --- |
-| **Batch import** | Upload a CSV of products (or use the sample file), write copy for all of them in one go, then work through the review queue. |
+| **Client templates** | Each client gets a spreadsheet with a column for every fact their products usually have (Allergens and Ingredients for food, Age and Warning for toys). It opens in Excel or Google Sheets, and each column becomes a fact when it's imported. |
+| **Batch import** | Import a filled-in template (or any CSV with sku and name columns), write copy for all the products in one go, then work through the review queue. |
 | **Two versions** | Descriptive and short-and-punchy, both checked, so the reviewer picks rather than rewrites. |
 | **Highlight and fix** | Flagged words are marked in the text. Suggest a fix rewrites just those sentences. |
 | **Clients** | Add a client or change their voice and rules in the app. Waiting copy is re-checked straight away. |
@@ -61,7 +62,7 @@ Settings in `.env`:
 php tests/run.php
 ```
 
-42 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
+45 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 
@@ -71,7 +72,7 @@ php tests/run.php
 - `src/Copywriter.php` – writes two versions and suggests fixes, with Claude or (in demo mode) the saved samples.
 - `src/ClaudeClient.php` – calls the Anthropic Messages API with PHP's cURL. The API key stays in `.env`, never in the code.
 - `src/WooClient.php` – finds a product by SKU and updates it through the WooCommerce REST API, or creates it as a draft.
-- `src/Importer.php` – reads and validates the product CSV.
+- `src/Importer.php` – makes each client's spreadsheet template, and reads and validates filled-in files.
 - `src/Repo.php` – database access with PDO and prepared statements. Works with MySQL or SQLite.
 - `public/index.php` – handles the form actions; `templates/` holds the pages. Output is escaped and forms use a CSRF token.
 - `demo/` – the browser version, built from the same data and styles (`python3 demo/build.py`).

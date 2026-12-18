@@ -1,8 +1,14 @@
 <section class="card">
-  <h2>Import a product range</h2>
-  <p>Upload a CSV with the columns <b>client</b>, <b>sku</b>, <b>name</b> and <b>facts</b> (facts separated by <code>|</code>). A client's WooCommerce product export can be turned into this in a spreadsheet.</p>
+  <h2>1. Send the client a template</h2>
+  <p>Each client gets a spreadsheet with a column for every fact their products usually have. It opens in Excel or Google Sheets; they fill in one product per row and save it as CSV.</p>
+  <div class="buttons"><?php foreach ($brands as $b): ?><a class="btnlink" href="<?= url(['page' => 'template', 'id' => $b['id']]) ?>">⬇ <?= h($b['name']) ?> template</a><?php endforeach; ?></div>
+</section>
+<section class="card">
+  <h2>2. Import the filled-in file</h2>
+  <p>Each column becomes a product fact, e.g. <i>Allergens: mustard</i>. Files with a <b>client</b> column (like the sample file) can mix clients.</p>
   <form method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
+    <label>Client<select name="client_id"><option value="0">Use the client column in the file</option><?php foreach ($brands as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$clientId === (int)$b['id'] ? 'selected' : '' ?>><?= h($b['name']) ?></option><?php endforeach; ?></select></label>
     <label>CSV file<input type="file" name="csv" accept=".csv,text/csv"></label>
     <div class="buttons">
       <button name="action" value="import_preview">Preview</button>

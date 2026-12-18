@@ -11,7 +11,8 @@
     <p class="muted"><?= h(implode(', ', $b['rules']['banned'] ?? []) ?: 'None') ?></p>
     <?php foreach ($b['rules']['required_if_fact'] ?? [] as $q): ?><p class="muted small">Must mention <b><?= h($q['fact']) ?></b> when the facts list them.</p><?php endforeach; ?>
     <p class="muted small"><?= $count ?> product<?= $count === 1 ? '' : 's' ?></p>
-    <a href="<?= url(['page' => 'client', 'id' => $b['id']]) ?>">Edit voice and rules →</a>
+    <p class="muted small">Template columns: <?= h(implode(', ', $b['template_columns'])) ?></p>
+    <div class="buttons"><a href="<?= url(['page' => 'client', 'id' => $b['id']]) ?>">Edit voice and rules →</a><a href="<?= url(['page' => 'template', 'id' => $b['id']]) ?>">⬇ Product template</a></div>
   </section>
 <?php endforeach; ?>
 </div>

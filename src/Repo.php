@@ -28,7 +28,10 @@ final class Repo
 
         $this->pdo->exec("CREATE TABLE IF NOT EXISTS brands (
             id $id, slug VARCHAR(64) NOT NULL UNIQUE, name VARCHAR(120) NOT NULL,
-            sector VARCHAR(120) NOT NULL, voice $text NOT NULL, rules_json $text NOT NULL)");
+            sector VARCHAR(120) NOT NULL, voice $text NOT NULL, rules_json $text NOT NULL, template_json $text NULL)");
+        // Databases made before templates existed get the new column
+        try { $this->pdo->query('SELECT template_json FROM brands LIMIT 1'); }
+        catch (PDOException) { $this->pdo->exec("ALTER TABLE brands ADD COLUMN template_json $text NULL"); }
         $this->pdo->exec("CREATE TABLE IF NOT EXISTS products (
             id $id, brand_id INT NOT NULL, sku VARCHAR(64) NOT NULL UNIQUE, name VARCHAR(200) NOT NULL,
             facts $text NOT NULL, created_at VARCHAR(20) NOT NULL)");
@@ -53,9 +56,9 @@ final class Repo
             return;
         }
         $brands = json_decode((string)file_get_contents($dataDir . '/brands.json'), true);
-        $ins = $this->pdo->prepare('INSERT INTO brands (slug, name, sector, voice, rules_json) VALUES (?, ?, ?, ?, ?)');
+        $ins = $this->pdo->prepare('INSERT INTO brands (slug, name, sector, voice, rules_json, template_json) VALUES (?, ?, ?, ?, ?, ?)');
         foreach ($brands as $b) {
-            $ins->execute([$b['slug'], $b['name'], $b['sector'], $b['voice'], json_encode($b['rules'])]);
+            $ins->execute([$b['slug'], $b['name'], $b['sector'], $b['voice'], json_encode($b['rules']), json_encode($b['template_columns'] ?? [])]);
         }
         $products = json_decode((string)file_get_contents($dataDir . '/products.json'), true);
         foreach ($products as $p) {
@@ -78,16 +81,16 @@ final class Repo
     }
 
     /** Add or update a client's brand profile. */
-    public function saveBrand(?int $id, string $name, string $sector, string $voice, array $rules): int
+    public function saveBrand(?int $id, string $name, string $sector, string $voice, array $rules, array $templateColumns = []): int
     {
         if ($id) {
-            $s = $this->pdo->prepare('UPDATE brands SET name = ?, sector = ?, voice = ?, rules_json = ? WHERE id = ?');
-            $s->execute([$name, $sector, $voice, json_encode($rules), $id]);
+            $s = $this->pdo->prepare('UPDATE brands SET name = ?, sector = ?, voice = ?, rules_json = ?, template_json = ? WHERE id = ?');
+            $s->execute([$name, $sector, $voice, json_encode($rules), json_encode($templateColumns), $id]);
             return $id;
         }
         $slug = trim((string)preg_replace('/[^a-z0-9]+/', '-', strtolower($name)), '-') ?: 'client';
-        $s = $this->pdo->prepare('INSERT INTO brands (slug, name, sector, voice, rules_json) VALUES (?, ?, ?, ?, ?)');
-        $s->execute([$slug, $name, $sector, $voice, json_encode($rules)]);
+        $s = $this->pdo->prepare('INSERT INTO brands (slug, name, sector, voice, rules_json, template_json) VALUES (?, ?, ?, ?, ?, ?)');
+        $s->execute([$slug, $name, $sector, $voice, json_encode($rules), json_encode($templateColumns)]);
         return (int)$this->pdo->lastInsertId();
     }
 
@@ -250,6 +253,7 @@ final class Repo
     private function hydrateBrand(array $r): array
     {
         $r['rules'] = json_decode($r['rules_json'], true) ?: [];
+        $r['template_columns'] = json_decode((string)($r['template_json'] ?? ''), true) ?: Importer::DEFAULT_COLUMNS;
         return $r;
     }
 

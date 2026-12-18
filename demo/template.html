@@ -43,7 +43,7 @@
   <ol>
     <li>Open <b>Overnight Barrier Cream</b> and press <b>Write copy</b>. Two versions appear: the descriptive one is blocked for a medical claim. Use it anyway, see the claim <b>highlighted</b>, then press <b>Suggest a fix</b> and <b>Approve</b>.</li>
     <li>Press <b>Send to shop</b> to see the update it would send to the client's WooCommerce site. Products that aren't in the shop yet are created as drafts.</li>
-    <li>Go to <b>Import</b>, load the sample file of four products, write copy for all of them, and work through the review queue.</li>
+    <li>Go to <b>Import</b>: download a client's template (the spreadsheet they'd fill in), or load the sample file of four products, then write copy for all of them and work through the review queue.</li>
     <li>In <b>Clients</b>, change a client's rules or add a new one. Drafts are re-checked straight away.</li>
     <li>Open <b>Data</b> for approval rates, the checks that fail most and an estimate of time saved.</li>
   </ol>
@@ -57,6 +57,7 @@ const PRODUCTS = /*__PRODUCTS__*/;
 const DEMO = /*__DEMO__*/;
 const SAMPLE_CSV = /*__CSV__*/;
 
+const DEFAULT_COLUMNS = ["Material", "Size", "Colours", "Care"];
 const FIELDS = ["title","short_description","description","meta_title","meta_description"];
 const LABELS = {title:"Product title",short_description:"Short description",description:"Full description",meta_title:"SEO title",meta_description:"SEO description"};
 const VARIANTS = {descriptive:"Descriptive", punchy:"Short and punchy"};
@@ -66,9 +67,9 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const poss = n => n.endsWith("s") ? n + "'" : n + "'s";
 const now = () => new Date().toTimeString().slice(0,5);
 
-let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null;
+let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null, importClient = "";
 const state = {
-  brands: BRANDS.map(b => ({ ...b, rules: { ...b.rules, banned: [...b.rules.banned], required_if_fact: [...(b.rules.required_if_fact || [])] } })),
+  brands: BRANDS.map(b => ({ ...b, template_columns: [...(b.template_columns || DEFAULT_COLUMNS)], rules: { ...b.rules, banned: [...b.rules.banned], required_if_fact: [...(b.rules.required_if_fact || [])] } })),
   products: PRODUCTS.map((p, i) => ({ ...p, id: i + 1, drafts: [], choice: null, sent: null })),
 };
 const brand = slug => state.brands.find(b => b.slug === slug);
@@ -210,18 +211,27 @@ function parseCsv(text) {
   if (cell || row.length) { row.push(cell); rows.push(row); }
   return rows.filter(r => r.some(x => x.trim()));
 }
-function prepareImport(text) {
-  const rows = parseCsv(text); if (!rows.length) return [];
-  const head = rows[0].map(x => x.trim().toLowerCase()), ix = k => head.indexOf(k);
-  if (ix("meta: _yoast_wpseo_title") >= 0 || (ix("short description") >= 0 && ix("facts") < 0)) throw new Error("This looks like a file exported from this app: finished copy for the WooCommerce shop, not product facts. To write copy, import a CSV with the columns client, sku, name and facts, like the sample file.");
-  if (["client","sku","name","facts"].some(k => ix(k) < 0)) throw new Error("The CSV needs the columns client, sku, name and facts. Download the sample file to see the format.");
-  const seen = new Set();
+/** A blank spreadsheet for a client to fill in: a column for each fact their products usually have. */
+function templateCsv(b) { return "\uFEFF" + ["sku", "name", ...b.template_columns, "Other facts"].map(csvCell).join(",") + "\n"; }
+/** Reads a filled-in template or any CSV with sku and name columns. Each extra column becomes a fact. */
+function prepareImport(text, forcedSlug) {
+  const rows = parseCsv(text.replace(/^\uFEFF/, "")); if (!rows.length) return [];
+  const head = rows[0].map(x => x.trim()), lower = head.map(x => x.toLowerCase()), ix = k => lower.indexOf(k);
+  if (ix("meta: _yoast_wpseo_title") >= 0 || (ix("short description") >= 0 && ix("facts") < 0)) throw new Error("This looks like a file exported from this app: finished copy for the WooCommerce shop, not product facts. To write copy, import a filled-in client template, or a CSV like the sample file.");
+  if (ix("sku") < 0 || ix("name") < 0) throw new Error("The file needs sku and name columns. Download a client template from this page to see the format.");
+  const forced = forcedSlug ? brand(forcedSlug) : null;
+  if (!forced && ix("client") < 0) throw new Error("This file has no client column. Choose which client the products are for, then import it again.");
+  const special = ["client", "sku", "name", "facts", "other facts"], seen = new Set();
   return rows.slice(1).map(r => {
-    const client = (r[ix("client")] || "").trim(), b = state.brands.find(x => x.name.toLowerCase() === client.toLowerCase() || x.slug === client.toLowerCase());
-    const sku = (r[ix("sku")] || "").trim(), name = (r[ix("name")] || "").trim(), facts = (r[ix("facts")] || "").split("|").map(s => s.trim()).filter(Boolean).join("\n");
-    const problem = !b ? `Unknown client "${client}"` : !sku || !name || !facts ? "Missing SKU, name or facts" : state.products.some(p => p.sku === sku) || seen.has(sku) ? "SKU already exists" : "";
+    const client = forced ? forced.name : (r[ix("client")] || "").trim();
+    const b = forced || state.brands.find(x => x.name.toLowerCase() === client.toLowerCase() || x.slug === client.toLowerCase());
+    const facts = [];
+    head.forEach((col, i) => { const v = (r[i] || "").trim(); if (v && !special.includes(lower[i])) facts.push(`${col}: ${v}`); });
+    for (const col of ["facts", "other facts"]) if (ix(col) >= 0) facts.push(...(r[ix(col)] || "").split("|").map(x => x.trim()).filter(Boolean));
+    const sku = (r[ix("sku")] || "").trim(), name = (r[ix("name")] || "").trim(), f = facts.join("\n");
+    const problem = !b ? `Unknown client "${client}"` : !sku || !name || !f ? "Missing SKU, name or facts" : state.products.some(p => p.sku === sku) || seen.has(sku) ? "SKU already exists" : "";
     seen.add(sku);
-    return { client, brand: b?.slug, sku, name, facts, problem };
+    return { client, brand: b?.slug, sku, name, facts: f, problem };
   });
 }
 const csvCell = v => `"${String(v).replace(/"/g, '""')}"`;
@@ -282,8 +292,12 @@ function newForm() {
 }
 function importView() {
   const rows = importRows, ok = rows ? rows.filter(r => !r.problem).length : 0;
-  return flashHtml() + `<section class="card"><h2>Import a product range</h2>
-    <p>Upload a CSV with the columns <b>client</b>, <b>sku</b>, <b>name</b> and <b>facts</b> (facts separated by <code>|</code>). A client's WooCommerce product export can be turned into this in a spreadsheet.</p>
+  return flashHtml() + `<section class="card"><h2>1. Send the client a template</h2>
+    <p>Each client gets a spreadsheet with a column for every fact their products usually have. It opens in Excel or Google Sheets; they fill in one product per row and save it as CSV.</p>
+    <div class="buttons">${state.brands.map(b => `<button type="button" class="ghost" data-template="${h(b.slug)}">⬇ ${h(b.name)} template</button>`).join("")}</div></section>
+  <section class="card"><h2>2. Import the filled-in file</h2>
+    <p>Each column becomes a product fact, e.g. <i>Allergens: mustard</i>. Files with a <b>client</b> column (like the sample file) can mix clients.</p>
+    <label>Client<select id="importClient"><option value="">Use the client column in the file</option>${state.brands.map(b => `<option value="${h(b.slug)}" ${importClient === b.slug ? "selected" : ""}>${h(b.name)}</option>`).join("")}</select></label>
     <label>CSV file<input type="file" id="csvFile" accept=".csv,text/csv"></label>
     <div class="buttons"><button type="button" class="ghost" id="sampleBtn">Use the sample file (4 products)</button><button type="button" class="ghost" id="dlSampleBtn">Download the sample file</button></div></section>
   ${rows ? `<section class="card"><h3>Preview</h3><table><tr><th>Client</th><th>SKU</th><th>Name</th><th>Facts</th><th></th></tr>
@@ -295,7 +309,8 @@ function clientsView() {
   <div class="cols2">${state.brands.map(b => `<section class="card"><div class="row"><h3>${h(b.name)}</h3><span class="muted small">${h(b.sector)}</span></div>
     <p>${h(b.voice)}</p><h4>Blocked words (${b.rules.banned_severity === "warn" ? "warning" : "must fix"})</h4><p class="muted">${h(b.rules.banned.join(", ") || "None")}</p>
     ${(b.rules.required_if_fact || []).map(q => `<p class="muted small">Must mention <b>${h(q.fact)}</b> when the facts list them.</p>`).join("")}
-    <p class="muted small">${state.products.filter(p => p.brand === b.slug).length} products</p><a href="#/client/${h(b.slug)}">Edit voice and rules →</a></section>`).join("")}</div>`;
+    <p class="muted small">${state.products.filter(p => p.brand === b.slug).length} products · Template columns: ${h(b.template_columns.join(", "))}</p>
+    <div class="buttons"><a href="#/client/${h(b.slug)}">Edit voice and rules →</a><button type="button" class="ghost" data-template="${h(b.slug)}">⬇ Product template</button></div></section>`).join("")}</div>`;
 }
 function clientForm(b) {
   const req = (b?.rules.required_if_fact || [])[0] || { fact: "" };
@@ -309,6 +324,7 @@ function clientForm(b) {
     <label>Why these words are blocked <span class="hint">Shown to reviewers</span><input id="c-reason" value="${h(b?.rules.banned_reason)}" placeholder="e.g. Food copy can't make health claims."></label>
     <label class="chk"><input type="checkbox" id="c-excl" ${b?.rules.no_exclamation ? "checked" : ""}> No exclamation marks</label>
     <label>Required mention <span class="hint">Optional. If the facts have this line, the copy must mention it (e.g. allergens)</span><input id="c-reqfact" value="${h(req.fact)}" placeholder="e.g. allergens"></label>
+    <label>Template columns <span class="hint">The facts this client's products usually have, separated by commas. Used for their import spreadsheet.</span><input id="c-cols" value="${h((b?.template_columns || DEFAULT_COLUMNS).join(", "))}"></label>
     <button>${b ? "Save and re-check drafts" : "Add client"}</button></form></section>`;
 }
 function bars(rows) { const mx = Math.max(1, ...rows.map(r => r[1])); return `<div class="bars">${rows.map(([k, n]) => `<div><span class="l">${h(k)}</span><span class="b" style="width:${Math.round(n / mx * 200)}px"></span>${n}</div>`).join("") || '<p class="muted">Nothing yet.</p>'}</div>`; }
@@ -395,15 +411,17 @@ function render() {
     const np = { brand: f.get("brand"), sku, name: f.get("name").trim(), facts: f.get("facts").trim(), id: Math.max(0, ...state.products.map(x => x.id)) + 1, drafts: [], choice: null, sent: null };
     state.products.push(np); flash = ['Product added. Now press "Write copy".', "ok"]; location.hash = "#/p/" + np.id;
   };
+  if (hash === "#/clients") document.querySelectorAll("[data-template]").forEach(btn => btn.onclick = () => { const b = brand(btn.dataset.template); save(b.slug + "-product-template.csv", templateCsv(b)); });
   if (hash === "#/import") {
-    const load = text => { try { importRows = prepareImport(text); } catch (err) { importRows = null; flash = [err.message, "err"]; } render(); };
+    const load = (text, useClient = true) => { importClient = useClient ? $("#importClient").value : ""; try { importRows = prepareImport(text, importClient); } catch (err) { importRows = null; flash = [err.message, "err"]; } render(); };
     $("#csvFile").onchange = e => { const file = e.target.files[0]; if (file) file.text().then(load); };
-    on("#sampleBtn", () => load(SAMPLE_CSV));
+    on("#sampleBtn", () => load(SAMPLE_CSV, false));
+    document.querySelectorAll("[data-template]").forEach(btn => btn.onclick = () => { const b = brand(btn.dataset.template); save(b.slug + "-product-template.csv", templateCsv(b)); });
     on("#dlSampleBtn", () => save("sample-products.csv", SAMPLE_CSV));
     on("#doImportBtn", () => {
       let id = Math.max(0, ...state.products.map(x => x.id)), n = 0;
       for (const r of importRows.filter(r => !r.problem)) { state.products.push({ brand: r.brand, sku: r.sku, name: r.name, facts: r.facts, id: ++id, drafts: [], choice: null, sent: null }); n++; }
-      importRows = null; flash = [`Imported ${n} products. Press "Write copy" to write them all.`, "ok"]; location.hash = "#/";
+      importRows = null; flash = [`Imported ${n} product${n === 1 ? "" : "s"}. Press "Write copy" to write ${n === 1 ? "it" : "them all"}.`, "ok"]; location.hash = "#/";
     });
   }
   if (cm) $("#clientForm").onsubmit = e => {
@@ -413,7 +431,8 @@ function render() {
       required_if_fact: fact ? [{ fact, phrase: fact.replace(/s$/, ""), reason: `The facts list ${fact}, so the description must mention them.` }] : [] };
     let b = cm[1] === "new" ? null : brand(cm[1]);
     if (!b) { const slug = v("c-name").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "client"; if (brand(slug)) { flash = ["A client with that name already exists.", "err"]; return render(); } b = { slug }; state.brands.push(b); }
-    Object.assign(b, { name: v("c-name"), sector: v("c-sector"), voice: v("c-voice"), rules });
+    const cols = v("c-cols").split(",").map(x => x.trim()).filter(Boolean);
+    Object.assign(b, { name: v("c-name"), sector: v("c-sector"), voice: v("c-voice"), rules, template_columns: cols.length ? cols : [...DEFAULT_COLUMNS] });
     let n = 0; for (const p of state.products.filter(p => p.brand === b.slug)) { const d = latest(p); if (d && d.status === "draft") { d.checks = runChecks(d.copy, b, p.facts); d.result = overall(d.checks); n++; } if (p.choice) { for (const x of Object.values(p.choice.variants)) { x.checks = runChecks(x.copy, b, p.facts); x.result = overall(x.checks); } n++; } }
     flash = [`Saved ${b.name}.${n ? ` Re-checked the copy for ${n} product${n === 1 ? "" : "s"} with the new rules.` : ""}`, "ok"]; location.hash = "#/clients";
   };
