@@ -36,26 +36,107 @@ final class Copywriter
     }
 
     /**
-     * Fix the sentences the checks flagged. Live: Claude rewrites them.
-     * Demo mode: the flagged sentences are removed, so the reviewer can still see the idea work.
+     * Fix what the checks flagged. Live: Claude rewrites the flagged sentences and resizes
+     * SEO fields that are the wrong length. Demo mode: flagged sentences are removed.
+     * Either way, an SEO title or description that is still too long is then shortened in code,
+     * so one press of the button always fixes the length.
      * @return array{copy: array, message: string}
      */
     public function fix(array $product, array $brand, array $draft): array
     {
         $flags = Highlight::flags($draft['checks']);
         $bad = Highlight::offending($draft['copy'], $flags);
-        if (!$bad) {
-            throw new RuntimeException("There's nothing highlighted in the text to fix automatically. Edit it by hand.");
+        $sizes = self::lengthProblems($draft['checks']);
+        if (!$bad && !$sizes) {
+            throw new RuntimeException("There's nothing the fix can change automatically. Edit it by hand.");
         }
+        $copy = $draft['copy'];
+        $done = [];
         if ($this->claude) {
-            $problems = array_values(array_filter($draft['checks'], fn($c) => $c['status'] !== 'pass' && !empty($c['terms'])));
-            $reply = $this->claude->complete('You edit product copy. Reply with JSON only.', Prompt::fix($brand, $product, $bad, $problems));
-            $fixes = Prompt::parseFixes($reply);
-            $n = count($fixes);
-            return ['copy' => Highlight::apply($draft['copy'], $fixes), 'message' => "Claude rewrote $n sentence" . ($n === 1 ? '' : 's') . '. Read it through, then approve.'];
+            $problems = array_values(array_filter($draft['checks'], fn($c) => $c['status'] !== 'pass' && (!empty($c['terms']) || in_array($c['id'], $sizes, true))));
+            $seo = array_intersect_key($copy, array_flip($sizes));
+            $reply = $this->claude->complete('You edit product copy. Reply with JSON only.', Prompt::fix($brand, $product, $bad, $problems, $seo));
+            if ($bad) {
+                $n = count(Prompt::parseFixes($reply));
+                $copy = Highlight::apply($copy, Prompt::parseFixes($reply));
+                $done[] = "rewrote $n sentence" . ($n === 1 ? '' : 's');
+            }
+            $new = array_intersect_key(Prompt::parseSeo($reply), $seo);
+            foreach ($new as $f => $v) $copy[$f] = $v;
+            if ($new) $done[] = 'rewrote the ' . implode(' and ', array_map(fn($f) => Checks::LABELS[$f], array_keys($new)));
+            $who = 'Claude ';
+        } else {
+            if ($bad) {
+                $copy = Highlight::apply($copy, array_map(fn($s) => ['original' => $s['text'], 'replacement' => ''], $bad));
+                $n = count($bad);
+                $done[] = "removed $n sentence" . ($n === 1 ? '' : 's') . ' with the problem (with an API key, Claude rewrites them instead)';
+            }
+            $who = '';
         }
-        $fixes = array_map(fn($s) => ['original' => $s['text'], 'replacement' => ''], $bad);
-        $n = count($fixes);
-        return ['copy' => Highlight::apply($draft['copy'], $fixes), 'message' => "Removed $n sentence" . ($n === 1 ? '' : 's') . ' with the problem (with an API key, Claude rewrites them instead). Read it through, then approve.'];
+        [$copy, $cut] = self::fitSeo($copy);
+        if ($cut) $done[] = ($who ? 'then the app ' : '') . 'shortened the ' . implode(' and ', $cut) . ' to fit';
+        $msg = $done ? ucfirst($who . implode(', ', $done)) . '.' : 'Nothing could be changed automatically.';
+        $short = trim((string)($copy['meta_description'] ?? ''));
+        if (mb_strlen($short) < 70 && !$this->claude && in_array('meta_description', $sizes, true)) {
+            $msg .= ' The SEO description is too short, so add a little to it by hand.';
+        }
+        return ['copy' => $copy, 'message' => $msg . ' Read it through, then approve.'];
+    }
+
+    /** @return list<string> the SEO fields whose length check didn't pass */
+    public static function lengthProblems(array $checks): array
+    {
+        $out = [];
+        foreach ($checks as $c) {
+            if (in_array($c['id'], ['meta_title', 'meta_description'], true) && $c['status'] !== 'pass') $out[] = $c['id'];
+        }
+        return array_values(array_unique($out));
+    }
+
+    /**
+     * Make sure the SEO title is 60 characters or fewer and the SEO description 160 or fewer.
+     * Titles drop middle "|" sections first (keeping the product and the brand), then whole words.
+     * Descriptions keep whole sentences where they can.
+     * @return array{0: array, 1: list<string>} the copy, and the labels of the fields that were shortened
+     */
+    public static function fitSeo(array $copy): array
+    {
+        $cut = [];
+        $t = trim((string)($copy['meta_title'] ?? ''));
+        if (mb_strlen($t) > 60) {
+            $parts = array_map('trim', explode('|', $t));
+            while (count($parts) > 2 && mb_strlen(implode(' | ', $parts)) > 60) array_splice($parts, -2, 1);
+            $title = implode(' | ', $parts);
+            $last = end($parts);
+            $room = 60 - mb_strlen(" | $last");
+            // keep the brand at the end whole, and shorten the part before it
+            $copy['meta_title'] = mb_strlen($title) > 60 && count($parts) > 1 && $room >= 15
+                ? self::cutWords(implode(' | ', array_slice($parts, 0, -1)), $room) . " | $last"
+                : self::cutWords($title, 60);
+            $cut[] = 'SEO title';
+        }
+        $d = trim((string)($copy['meta_description'] ?? ''));
+        if (mb_strlen($d) > 160) {
+            $keep = '';
+            foreach (preg_split('/(?<=[.!?])\s+/', $d) as $s) {
+                $next = $keep === '' ? $s : "$keep $s";
+                if (mb_strlen($next) > 160) break;
+                $keep = $next;
+            }
+            if (mb_strlen($keep) < 70) $keep = rtrim(self::cutWords($d, 159), '.') . '.';
+            $copy['meta_description'] = $keep;
+            $cut[] = 'SEO description';
+        }
+        return [$copy, $cut];
+    }
+
+    private static function cutWords(string $s, int $max): string
+    {
+        $words = preg_split('/\s+/', trim($s));
+        while (count($words) > 1 && mb_strlen(implode(' ', $words)) > $max) array_pop($words);
+        // don't end on a dangling "and", "with", "the" etc.
+        while (count($words) > 1 && preg_match('/^(and|or|with|for|of|in|on|to|a|an|the|&|\||-|–|—)$/iu', end($words))) array_pop($words);
+        $out = rtrim(implode(' ', $words), " |-–—,:;");
+        return mb_strlen($out) > $max ? mb_substr($out, 0, $max) : $out;
     }
 }

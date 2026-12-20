@@ -47,19 +47,31 @@ final class Prompt
         return $text;
     }
 
-    /** Instructions for rewriting only the sentences the checks flagged. */
-    public static function fix(array $brand, array $product, array $sentences, array $problems): string
+    /**
+     * Instructions for rewriting only the sentences the checks flagged,
+     * plus any SEO fields that are the wrong length.
+     * @param array<string,string> $seo field => current text, for SEO fields to resize
+     */
+    public static function fix(array $brand, array $product, array $sentences, array $problems, array $seo = []): string
     {
-        $list = '';
-        foreach (array_values($sentences) as $i => $s) $list .= ($i + 1) . '. ' . $s['text'] . "\n";
         $probs = implode("\n", array_map(fn($c) => "- {$c['label']}: {$c['detail']}", $problems));
-        return "You are editing product copy for {$brand['name']}. Brand voice: {$brand['voice']}\n\n"
+        $text = "You are editing product copy for {$brand['name']}. Brand voice: {$brand['voice']}\n\n"
             . "Rules:\n" . self::rules($brand) . "\n"
-            . "Problems found by the checks:\n$probs\n\n"
-            . "Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n"
-            . $list
+            . "Problems found by the checks:\n$probs\n\n";
+        if ($sentences) {
+            $text .= "Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n";
+            foreach (array_values($sentences) as $i => $s) $text .= ($i + 1) . '. ' . $s['text'] . "\n";
+            $text .= "\n";
+        }
+        foreach ($seo as $f => $current) {
+            $text .= $f === 'meta_title'
+                ? "Rewrite the SEO title so it is 60 characters or fewer (count them). Keep the product name. It is now " . mb_strlen($current) . " characters: $current\n"
+                : "Rewrite the SEO description so it is between 70 and 160 characters (count them). It is now " . mb_strlen($current) . " characters: $current\n";
+        }
+        $keys = $seo ? ', ' . implode(', ', array_map(fn($f) => "\"$f\": \"new text\"", array_keys($seo))) : '';
+        return $text
             . "\nProduct facts:\n{$product['facts']}\n\n"
-            . 'Reply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]}';
+            . 'Reply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]' . $keys . '}';
     }
 
     /**
@@ -102,5 +114,16 @@ final class Prompt
     {
         $data = self::json($reply);
         return array_values(array_map(fn($f) => ['original' => (string)($f['original'] ?? ''), 'replacement' => (string)($f['replacement'] ?? '')], $data['fixes'] ?? []));
+    }
+
+    /** @return array<string,string> any rewritten SEO fields in a fix reply */
+    public static function parseSeo(string $reply): array
+    {
+        $data = self::json($reply);
+        $out = [];
+        foreach (['meta_title', 'meta_description'] as $f) {
+            if (is_string($data[$f] ?? null) && trim($data[$f]) !== '') $out[$f] = trim($data[$f]);
+        }
+        return $out;
     }
 }

@@ -93,7 +93,7 @@ $pid = (int)$product['id'];
 
     <section class="card">
       <div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>
-        <?php if ($canEdit && $withFlags): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= $pid ?>"><button name="action" value="fix" class="ghost">Suggest a fix</button></form><?php endif; ?>
+        <?php if ($canEdit && ($withFlags || Copywriter::lengthProblems($d['checks']))): ?><form method="post"><?= csrf_field() ?><input type="hidden" name="product_id" value="<?= $pid ?>"><button name="action" value="fix" class="ghost">Suggest a fix</button></form><?php endif; ?>
       </div>
       <ul class="checks">
         <?php foreach ($d['checks'] as $c): ?><li class="<?= h($c['status']) ?>"><span class="ic"><?= $icon[$c['status']] ?></span><b><?= h($c['label']) ?></b> <?= h($c['detail']) ?></li><?php endforeach; ?>

@@ -86,6 +86,23 @@ test('the rest of the description is kept', str_contains($fixed['description'], 
 $rewritten = Highlight::apply($bad, [['original' => 'It also helps treat eczema-prone skin.', 'replacement' => 'It suits dry and sensitive skin.']]);
 test("Claude's rewrite is put in place of the sentence", str_contains($rewritten['description'], 'It suits dry and sensitive skin.'));
 
+
+echo "Fixing SEO lengths\n";
+$jacket = $demo['FS-SCAF-JKT']['descriptive'];
+$jc = Checks::run($jacket, $fs, $products['FS-SCAF-JKT']['facts']);
+test('a long SEO title gets the Suggest a fix option', Copywriter::lengthProblems($jc) === ['meta_title']);
+$jf = $writer->fix($products['FS-SCAF-JKT'], $fs, ['copy' => $jacket, 'checks' => $jc]);
+test('one fix brings the SEO title to 60 characters or fewer', mb_strlen($jf['copy']['meta_title']) <= 60 && status(Checks::run($jf['copy'], $fs, $products['FS-SCAF-JKT']['facts']), 'meta_title') === 'pass');
+test('it keeps the product name and the brand', $jf['copy']['meta_title'] === 'Scafell Insulated Jacket | Fellside Outdoor');
+test('the message says what was shortened', str_contains($jf['message'], 'SEO title'));
+[$fitted] = Copywriter::fitSeo(['meta_title' => 'Warm waterproof walking jacket with recycled insulation and a packable hood', 'meta_description' => str_repeat('A warm jacket for cold days on the fells. ', 6)]);
+test('a title with no sections is cut at a whole word', mb_strlen($fitted['meta_title']) <= 60 && $fitted['meta_title'] === 'Warm waterproof walking jacket with recycled insulation');
+test('a long SEO description keeps whole sentences and fits', mb_strlen($fitted['meta_description']) <= 160 && str_ends_with($fitted['meta_description'], 'fells.'));
+[$two] = Copywriter::fitSeo(['meta_title' => 'Scafell Insulated Jacket with Recycled Insulation | Fellside Outdoor', 'meta_description' => '']);
+test('when shortening, the brand name at the end is kept whole', $two['meta_title'] === 'Scafell Insulated Jacket with Recycled | Fellside Outdoor' && mb_strlen($two['meta_title']) <= 60);
+test("Claude's rewritten SEO fields are read from the reply", Prompt::parseSeo('{"fixes":[],"meta_title":"Short title"}') === ['meta_title' => 'Short title']);
+test('the fix prompt asks for the right length', str_contains(Prompt::fix($fs, $products['FS-SCAF-JKT'], [], [], ['meta_title' => $jacket['meta_title']]), '60 characters or fewer'));
+
 echo "Reading the AI's replies\n";
 $reply = "Here you go:\n```json\n" . json_encode($demo['MP-CHILLI-220']) . "\n```";
 $v = Prompt::parseVariants($reply);

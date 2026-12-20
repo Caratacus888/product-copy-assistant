@@ -62,7 +62,7 @@ Settings in `.env`:
 php tests/run.php
 ```
 
-46 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
+55 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 

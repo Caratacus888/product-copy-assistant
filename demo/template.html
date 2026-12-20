@@ -152,12 +152,44 @@ function writePrompt(b, p, prev) {
     + `Product: ${p.name}\n\nProduct facts:\n${p.facts}`
     + (prev ? `\n\nThe reviewer rejected this earlier version. Take a clearly different approach (new opening, different angle and wording), still following every rule:\n${prev.short_description}\n${prev.description}` : "");
 }
-function fixPrompt(b, p, bad, problems) {
-  return `You are editing product copy for ${b.name}. Brand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
-    + `Problems found by the checks:\n${problems.map(c => "- " + c.label + ": " + c.detail).join("\n")}\n\n`
-    + `Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n`
-    + bad.map((s, i) => `${i + 1}. ${s.text}`).join("\n")
-    + `\n\nProduct facts:\n${p.facts}\n\nReply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]}`;
+function fixPrompt(b, p, bad, problems, seo = {}) {
+  let t = `You are editing product copy for ${b.name}. Brand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
+    + `Problems found by the checks:\n${problems.map(c => "- " + c.label + ": " + c.detail).join("\n")}\n\n`;
+  if (bad.length) t += `Rewrite each of these sentences so it no longer has the problem, keeping the meaning and the brand voice, using only the product facts. If a sentence can't be fixed, replace it with an empty string.\n`
+    + bad.map((s, i) => `${i + 1}. ${s.text}`).join("\n") + "\n\n";
+  for (const [f, cur] of Object.entries(seo)) t += f === "meta_title"
+    ? `Rewrite the SEO title so it is 60 characters or fewer (count them). Keep the product name. It is now ${cur.length} characters: ${cur}\n`
+    : `Rewrite the SEO description so it is between 70 and 160 characters (count them). It is now ${cur.length} characters: ${cur}\n`;
+  const keys = Object.keys(seo).map(f => `, "${f}": "new text"`).join("");
+  return t + `\nProduct facts:\n${p.facts}\n\nReply with ONLY JSON: {"fixes": [{"original": "exact sentence", "replacement": "new sentence or empty string"}]${keys}}`;
+}
+// SEO fields whose length check didn't pass
+const lengthProblems = checks => [...new Set(checks.filter(c => ["meta_title", "meta_description"].includes(c.id) && c.status !== "pass").map(c => c.id))];
+function cutWords(s, max) {
+  const w = s.trim().split(/\s+/);
+  while (w.length > 1 && w.join(" ").length > max) w.pop();
+  while (w.length > 1 && /^(and|or|with|for|of|in|on|to|a|an|the|&|\||-|–|—)$/i.test(w[w.length - 1])) w.pop();
+  const out = w.join(" ").replace(/[\s|\-–—,:;]+$/, "");
+  return out.length > max ? out.slice(0, max) : out;
+}
+// Make sure the SEO title is 60 or fewer and the SEO description 160 or fewer, so one fix always fixes the length
+function fitSeo(copy) {
+  const cut = [], t = (copy.meta_title || "").trim(), d = (copy.meta_description || "").trim();
+  if (t.length > 60) {
+    const parts = t.split("|").map(x => x.trim());
+    while (parts.length > 2 && parts.join(" | ").length > 60) parts.splice(-2, 1);
+    const title = parts.join(" | "), last = parts[parts.length - 1], room = 60 - (" | " + last).length;
+    // keep the brand at the end whole, and shorten the part before it
+    copy.meta_title = title.length > 60 && parts.length > 1 && room >= 15 ? cutWords(parts.slice(0, -1).join(" | "), room) + " | " + last : cutWords(title, 60);
+    cut.push("SEO title");
+  }
+  if (d.length > 160) {
+    let keep = "";
+    for (const s of d.split(/(?<=[.!?])\s+/)) { const next = keep ? keep + " " + s : s; if (next.length > 160) break; keep = next; }
+    if (keep.length < 70) keep = cutWords(d, 159).replace(/\.$/, "") + ".";
+    copy.meta_description = keep; cut.push("SEO description");
+  }
+  return cut;
 }
 
 /* ---------- Actions ---------- */
@@ -179,22 +211,33 @@ async function write(p, preferLive) {
 }
 function choose(p, key) { const v = p.choice.variants[key]; addDraft(p, v.copy, p.choice.source, { variant: key }); p.choice = null; }
 async function suggestFix(p) {
-  const d = latest(p), b = brand(p.brand), flags = flagged(d.checks), bad = offending(d.copy, flags);
-  if (!bad.length) throw new Error("There's nothing to highlight in the text, so there's nothing to fix automatically. Edit it by hand.");
-  const copy = { ...d.copy }; let how;
+  const d = latest(p), b = brand(p.brand), flags = flagged(d.checks), bad = offending(d.copy, flags), sizes = lengthProblems(d.checks);
+  if (!bad.length && !sizes.length) throw new Error("There's nothing the fix can change automatically. Edit it by hand.");
+  const copy = { ...d.copy }, done = []; let who = "";
   if (sampleFn) {
-    const res = await sampleFn.json(fixPrompt(b, p, bad, d.checks.filter(c => c.status !== "pass" && c.terms.length)), { modelTier: "default" });
-    let n = 0;
-    for (const fx of res?.fixes || []) for (const f of FIELDS) if (fx.original && copy[f].includes(fx.original)) { copy[f] = copy[f].replace(fx.original, fx.replacement || ""); n++; }
-    how = `Claude rewrote ${n} sentence${n === 1 ? "" : "s"}.`;
-  } else {
+    const seo = Object.fromEntries(sizes.map(f => [f, copy[f] || ""]));
+    const res = await sampleFn.json(fixPrompt(b, p, bad, d.checks.filter(c => c.status !== "pass" && (c.terms.length || sizes.includes(c.id))), seo), { modelTier: "default" });
+    if (bad.length) {
+      let n = 0;
+      for (const fx of res?.fixes || []) for (const f of FIELDS) if (fx.original && copy[f].includes(fx.original)) { const next = copy[f].replace(fx.original, fx.replacement || ""); if (next.trim()) copy[f] = next; n++; }
+      done.push(`rewrote ${n} sentence${n === 1 ? "" : "s"}`);
+    }
+    const got = sizes.filter(f => typeof res?.[f] === "string" && res[f].trim());
+    for (const f of got) copy[f] = res[f].trim();
+    if (got.length) done.push("rewrote the " + got.map(f => LABELS[f]).join(" and "));
+    who = "Claude ";
+  } else if (bad.length) {
     for (const s of bad) { const next = copy[s.field].replace(s.text, "").trim(); if (next) copy[s.field] = next; }
-    how = `Removed ${bad.length} sentence${bad.length === 1 ? "" : "s"} with the problem (live on claude.ai, Claude rewrites them instead).`;
+    done.push(`removed ${bad.length} sentence${bad.length === 1 ? "" : "s"} with the problem (live on claude.ai, Claude rewrites them instead)`);
   }
   for (const f of FIELDS) copy[f] = copy[f].split("\n").map(l => l.replace(/\s+$/, "").replace(/ {2,}/g, " ")).join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  const cut = fitSeo(copy);
+  if (cut.length) done.push((who ? "then the app " : "") + "shortened the " + cut.join(" and ") + " to fit");
+  let msg = done.length ? (who + done.join(", ")).replace(/^./, c => c.toUpperCase()) + "." : "Nothing could be changed automatically.";
+  if (!sampleFn && sizes.includes("meta_description") && (copy.meta_description || "").trim().length < 70) msg += " The SEO description is too short, so add a little to it by hand.";
   d.status = "superseded";
   addDraft(p, copy, d.source, { edited: true, variant: d.variant, note: "suggested fix" });
-  return how + " Read it through, then approve.";
+  return msg + " Read it through, then approve.";
 }
 // In the simulation, the four built-in sample products are already in the client's shop; anything imported or added is new.
 const IN_SHOP = PRODUCTS.map(x => x.sku);
@@ -379,7 +422,7 @@ function productView(p) {
     <div class="buttons">${edit ? `<button type="button" id="approveBtn" ${d.result === "fail" ? 'disabled title="Fix the failed checks first"' : ""}>✓ Approve</button><button type="button" class="ghost" id="saveBtn">Save changes and re-check</button><button type="button" class="ghost" id="genBtn">Reject and rewrite</button>`
       : `<span class="muted">Approved ${h(d.reviewed)}.${p.sent ? " Sent to the shop " + h(p.sent.at) + "." : ""}</span><button type="button" id="sendBtn">${p.sent ? "Send again" : "Send to shop"}</button><button type="button" class="ghost" id="exportBtn">Export CSV</button><button type="button" class="ghost" id="reviseBtn">Make changes</button>`}</div></form></section>
   ${p.sent ? `<section class="card"><h3>Sent to the shop (simulated)</h3><p class="muted small">In the real app this goes to the client's WooCommerce site through its REST API. Here it's shown, not sent. In this demo, the four built-in products are already in the shop; imported and new products aren't.</p><p class="small">${p.sent.payload.created ? "<b>New product:</b> created as a hidden draft, so the client adds the price, photos and stock in WooCommerce, then publishes it." : "<b>Existing product:</b> its title, descriptions and SEO fields are updated."}</p><div class="code">${h(p.sent.payload.lookup + "\n\n" + p.sent.payload.method + " " + p.sent.payload.url + "\n\n" + JSON.stringify(p.sent.payload.body, null, 2))}</div></section>` : ""}
-  <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && withTerms.length ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
+  <section class="card"><div class="row" style="justify-content:space-between;margin:0"><h3>Checks</h3>${edit && (withTerms.length || lengthProblems(d.checks).length) ? '<button type="button" class="ghost" id="fixBtn">Suggest a fix</button>' : ""}</div>
     <ul class="checks">${d.checks.map(c => `<li class="${c.status}"><span class="ic">${icon[c.status]}</span><b>${h(c.label)}</b> ${h(c.detail)}</li>`).join("")}</ul>
     ${withTerms.length ? `<h4>Where the problems are</h4>${withTerms.map(f => `<p class="small muted" style="margin:8px 0 0">${LABELS[f]}</p><div class="hl">${highlight(d.copy[f], flags)}</div>`).join("")}` : ""}</section>
   <div class="cols2"><section class="card"><h4>Shop preview</h4><div class="shop"><h3>${h(d.copy.title)}</h3><p class="lead">${h(d.copy.short_description)}</p>${toHtml(d.copy.description)}</div></section>
