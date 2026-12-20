@@ -30,6 +30,14 @@ final class Importer
         return $brand['slug'] . '-product-template.csv';
     }
 
+    /** The client a downloaded template belongs to, from its file name (e.g. "fellside-product-template (1).csv"). */
+    public static function brandFromFilename(string $filename, array $brands): ?array
+    {
+        if (!preg_match('/^(.+?)-product-template/i', basename($filename), $m)) return null;
+        foreach ($brands as $b) if (strtolower($b['slug']) === strtolower($m[1])) return $b;
+        return null;
+    }
+
     /**
      * @param int|null $brandId the client to import for, when the file has no client column
      * @return list<array{client:string, brand_id:?int, sku:string, name:string, facts:string, problem:string}>
@@ -37,7 +45,7 @@ final class Importer
     public static function prepare(string $csv, Repo $repo, ?int $brandId = null): array
     {
         $lines = array_values(array_filter(self::parse(self::stripBom($csv)), fn($r) => trim(implode('', $r)) !== ''));
-        if (!$lines) return [];
+        if (!$lines) throw new RuntimeException('The file is empty.');
         $head = array_map(fn($h) => trim($h), $lines[0]);
         $lower = array_map('strtolower', $head);
         $ix = array_flip($lower);
@@ -51,7 +59,10 @@ final class Importer
         }
         $forced = $brandId ? $repo->brand($brandId) : null;
         if (!$forced && !isset($ix['client'])) {
-            throw new RuntimeException('This file has no client column. Choose which client the products are for, then import it again.');
+            throw new RuntimeException('This file has no client column. Choose which client the products are for in the Client box, then preview it again.');
+        }
+        if (count($lines) < 2) {
+            throw new RuntimeException('This file has the headings but no products yet. Fill in one product per row, save it as CSV, then choose it again.');
         }
 
         $special = ['client', 'sku', 'name', 'facts', 'other facts'];

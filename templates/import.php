@@ -9,7 +9,7 @@
   <form method="post" enctype="multipart/form-data">
     <?= csrf_field() ?>
     <label>Client<select name="client_id"><option value="0">Use the client column in the file</option><?php foreach ($brands as $b): ?><option value="<?= (int)$b['id'] ?>" <?= (int)$clientId === (int)$b['id'] ? 'selected' : '' ?>><?= h($b['name']) ?></option><?php endforeach; ?></select></label>
-    <label>CSV file<input type="file" name="csv" accept=".csv,text/csv"></label>
+    <label>CSV file <span class="hint">In Excel, use Save As and choose CSV, not .xlsx.</span><input type="file" name="csv" accept=".csv,text/csv"></label>
     <div class="buttons">
       <button name="action" value="import_preview">Preview</button>
       <button name="action" value="import_sample" class="ghost" formnovalidate>Use the sample file (4 products)</button>

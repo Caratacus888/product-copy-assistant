@@ -66,6 +66,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : (string)@file_get_contents($_FILES['csv']['tmp_name'] ?? '');
                 if ($csv === '') { flash('Choose a CSV file first.', 'err'); go(['page' => 'import']); }
                 $_SESSION['import_client'] = (int)($_POST['client_id'] ?? 0);
+                if (!$_SESSION['import_client'] && $action !== 'import_sample') {
+                    // No client chosen: a client's own template is named after them, so use that
+                    $fromName = Importer::brandFromFilename((string)($_FILES['csv']['name'] ?? ''), $repo->brands());
+                    if ($fromName) $_SESSION['import_client'] = (int)$fromName['id'];
+                }
                 try { $_SESSION['import'] = Importer::prepare($csv, $repo, $_SESSION['import_client'] ?: null); }
                 catch (RuntimeException $e) { unset($_SESSION['import']); flash($e->getMessage(), 'err'); }
                 go(['page' => 'import']);

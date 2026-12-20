@@ -122,7 +122,7 @@ const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const poss = n => n.endsWith("s") ? n + "'" : n + "'s";
 const now = () => new Date().toTimeString().slice(0,5);
 
-let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null, importClient = "";
+let sampleFn = null, downloadsFn = null, flash = null, busy = false, importRows = null, importClient = "", importFile = null, importErr = "";
 const state = {
   brands: BRANDS.map(b => ({ ...b, template_columns: [...(b.template_columns || DEFAULT_COLUMNS)], rules: { ...b.rules, banned: [...b.rules.banned], required_if_fact: [...(b.rules.required_if_fact || [])] } })),
   products: PRODUCTS.map((p, i) => ({ ...p, id: i + 1, drafts: [], choice: null, sent: null })),
@@ -324,12 +324,13 @@ function parseCsv(text) {
 function templateCsv(b) { return "\uFEFF" + ["sku", "name", ...b.template_columns, "Other facts"].map(csvCell).join(",") + "\n"; }
 /** Reads a filled-in template or any CSV with sku and name columns. Each extra column becomes a fact. */
 function prepareImport(text, forcedSlug) {
-  const rows = parseCsv(text.replace(/^\uFEFF/, "")); if (!rows.length) return [];
+  const rows = parseCsv(text.replace(/^\uFEFF/, "")).filter(r => r.join("").trim()); if (!rows.length) throw new Error("The file is empty.");
   const head = rows[0].map(x => x.trim()), lower = head.map(x => x.toLowerCase()), ix = k => lower.indexOf(k);
   if (ix("meta: _yoast_wpseo_title") >= 0 || (ix("short description") >= 0 && ix("facts") < 0)) throw new Error("This looks like a file exported from this app: finished copy for the WooCommerce shop, not product facts. To write copy, import a filled-in client template, or a CSV like the sample file.");
   if (ix("sku") < 0 || ix("name") < 0) throw new Error("The file needs sku and name columns. Download a client template from this page to see the format.");
   const forced = forcedSlug ? brand(forcedSlug) : null;
-  if (!forced && ix("client") < 0) throw new Error("This file has no client column. Choose which client the products are for, then import it again.");
+  if (!forced && ix("client") < 0) throw new Error("This file has no client column. Choose which client the products are for in the Client box above, and the preview will appear.");
+  if (rows.length < 2) throw new Error("This file has the headings but no products yet. Fill in one product per row, save it as CSV, then choose it again.");
   const special = ["client", "sku", "name", "facts", "other facts"], seen = new Set();
   return rows.slice(1).map(r => {
     const client = forced ? forced.name : (r[ix("client")] || "").trim();
@@ -407,7 +408,8 @@ function importView() {
   <section class="card"><h2>2. Import the filled-in file</h2>
     <p>Each column becomes a product fact, e.g. <i>Allergens: mustard</i>. Files with a <b>client</b> column (like the sample file) can mix clients.</p>
     <label>Client<select id="importClient"><option value="">Use the client column in the file</option>${state.brands.map(b => `<option value="${h(b.slug)}" ${importClient === b.slug ? "selected" : ""}>${h(b.name)}</option>`).join("")}</select></label>
-    <label>CSV file<input type="file" id="csvFile" accept=".csv,text/csv"></label>
+    <label>CSV file <span class="hint">In Excel, use Save As and choose CSV, not .xlsx.</span><input type="file" id="csvFile" accept=".csv,text/csv"></label>
+    ${importFile ? `<p class="small">File loaded: <b>${h(importFile.name)}</b></p>` : ""}${importErr ? `<p class="flash err">${h(importErr)}</p>` : ""}
     <div class="buttons"><button type="button" class="ghost" id="sampleBtn">Use the sample file (4 products)</button><button type="button" class="ghost" id="dlSampleBtn">Download the sample file</button></div></section>
   ${rows ? `<section class="card"><h3>Preview</h3><table><tr><th>Client</th><th>SKU</th><th>Name</th><th>Facts</th><th></th></tr>
     ${rows.map(r => `<tr><td>${h(r.client)}</td><td>${h(r.sku)}</td><td>${h(r.name)}</td><td class="muted small">${h(r.facts).replace(/\n/g, "<br>")}</td><td>${r.problem ? `<span class="badge red">${h(r.problem)}</span>` : '<span class="badge green">Ready</span>'}</td></tr>`).join("")}</table>
@@ -522,15 +524,26 @@ function render() {
   };
   if (hash === "#/clients") document.querySelectorAll("[data-template]").forEach(btn => btn.onclick = () => { const b = brand(btn.dataset.template); save(b.slug + "-product-template.csv", templateCsv(b)); });
   if (hash === "#/import") {
-    const load = (text, useClient = true) => { importClient = useClient ? $("#importClient").value : ""; try { importRows = prepareImport(text, importClient); } catch (err) { importRows = null; flash = [err.message, "err"]; } render(); };
-    $("#csvFile").onchange = e => { const file = e.target.files[0]; if (file) file.text().then(load); };
-    on("#sampleBtn", () => load(SAMPLE_CSV, false));
+    // The chosen file is kept, so picking the client afterwards still shows the preview
+    const preview = () => { importRows = null; importErr = ""; if (!importFile) return; try { importRows = prepareImport(importFile.text, importFile.sample ? "" : importClient); } catch (err) { importErr = err.message; } };
+    $("#csvFile").onchange = e => {
+      const file = e.target.files[0]; if (!file) return;
+      file.text().then(text => {
+        importFile = { name: file.name, text };
+        // A client's template is named after them (e.g. "fellside-product-template.csv"), so pick that client
+        const m = !importClient && file.name.toLowerCase().match(/^(.+?)-product-template/);
+        if (m && brand(m[1])) importClient = m[1];
+        preview(); render();
+      });
+    };
+    $("#importClient").onchange = e => { importClient = e.target.value; if (importFile?.sample) importFile = null; preview(); render(); };
+    on("#sampleBtn", () => { importFile = { name: "sample-products.csv", text: SAMPLE_CSV, sample: true }; importClient = ""; preview(); render(); });
     document.querySelectorAll("[data-template]").forEach(btn => btn.onclick = () => { const b = brand(btn.dataset.template); save(b.slug + "-product-template.csv", templateCsv(b)); });
     on("#dlSampleBtn", () => save("sample-products.csv", SAMPLE_CSV));
     on("#doImportBtn", () => {
       let id = Math.max(0, ...state.products.map(x => x.id)), n = 0;
       for (const r of importRows.filter(r => !r.problem)) { state.products.push({ brand: r.brand, sku: r.sku, name: r.name, facts: r.facts, id: ++id, drafts: [], choice: null, sent: null }); n++; }
-      importRows = null; flash = [`Imported ${n} product${n === 1 ? "" : "s"}. Press "Write copy" to write ${n === 1 ? "it" : "them all"}.`, "ok"]; location.hash = "#/";
+      importRows = null; importFile = null; importErr = ""; flash = [`Imported ${n} product${n === 1 ? "" : "s"}. Press "Write copy" to write ${n === 1 ? "it" : "them all"}.`, "ok"]; location.hash = "#/";
     });
   }
   if (cm) $("#clientForm").onsubmit = e => {

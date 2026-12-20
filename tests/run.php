@@ -103,6 +103,11 @@ test('when shortening, the brand name at the end is kept whole', $two['meta_titl
 test("Claude's rewritten SEO fields are read from the reply", Prompt::parseSeo('{"fixes":[],"meta_title":"Short title"}') === ['meta_title' => 'Short title']);
 test('the fix prompt asks for the right length', str_contains(Prompt::fix($fs, $products['FS-SCAF-JKT'], [], [], ['meta_title' => $jacket['meta_title']]), '60 characters or fewer'));
 
+echo "Importing a client template\n";
+$bl = [['id' => 1, 'slug' => 'fellside'], ['id' => 2, 'slug' => 'bean-house']];
+test('a downloaded template is matched to its client by file name', (Importer::brandFromFilename('bean-house-product-template (1).csv', $bl)['id'] ?? 0) === 2);
+test('other file names are not matched', Importer::brandFromFilename('my-products.csv', $bl) === null);
+
 echo "Reading the AI's replies\n";
 $reply = "Here you go:\n```json\n" . json_encode($demo['MP-CHILLI-220']) . "\n```";
 $v = Prompt::parseVariants($reply);
@@ -152,6 +157,10 @@ $new = $woo->send('MP-NEW-1', WooClient::payload($base, 'toHtml'), 'www.marlowpa
 test('a product not in the shop is created as a hidden draft (POST)', $new['method'] === 'POST' && $new['created'] && $new['body']['status'] === 'draft' && $new['body']['sku'] === 'MP-NEW-1');
 $bid = $repo->saveBrand(null, 'Tarn Coffee Roasters', 'Coffee', 'Friendly.', ['banned' => ['best'], 'banned_severity' => 'warn', 'banned_reason' => '', 'no_exclamation' => false, 'required_if_fact' => []]);
 test('a new client can be added', $repo->brand($bid)['slug'] === 'tarn-coffee-roasters');
+$msg = ''; try { Importer::prepare(Importer::template($repo->brand($bid)), $repo, $bid); } catch (RuntimeException $e) { $msg = $e->getMessage(); }
+test("a new client's unfilled template says it has no products yet", str_contains($msg, 'no products yet'));
+$rows3 = Importer::prepare(Importer::template($repo->brand($bid)) . "TC-HUILA-250,Huila Coffee 250g,250 g\n", $repo, $bid);
+test("a new client's filled-in template previews its products", count($rows3) === 1 && $rows3[0]['problem'] === '' && $rows3[0]['client'] === 'Tarn Coffee Roasters');
 
 echo "\n$pass passed, $fail failed\n";
 exit($fail ? 1 : 0);
