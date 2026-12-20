@@ -131,6 +131,17 @@ const brand = slug => state.brands.find(b => b.slug === slug);
 
 /* ---------- Checks: the same rules as src/Checks.php. Each check also returns the exact terms it found, for highlighting. ---------- */
 function numbers(t) { return [...new Set((t.match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/,/g, "")))]; }
+/** Show a number with the words around it, e.g. 3 (in "vitamin B3"), so the reviewer can find it. */
+function inContext(n, text) {
+  const plain = text.replace(/,/g, ""), m = new RegExp("(?<![\\d.,])" + esc(n) + "(?!\\d)").exec(plain);
+  if (!m) return n;
+  let s = m.index, e = s + n.length;
+  while (s > 0 && !/\s/.test(plain[s - 1])) s--;
+  while (e < plain.length && !/\s/.test(plain[e])) e++;
+  const before = plain.slice(0, s).trimEnd().split(/\s+/).pop() || "";
+  const phrase = (before + " " + plain.slice(s, e)).trim().replace(/^[^\w£-]+|[^\w%°]+$/gu, "").trim();
+  return phrase === n ? n : `${n} (in "${phrase}")`;
+}
 const r = (id, label, status, detail, terms = []) => ({ id, label, status, detail, terms });
 function runChecks(copy, b, facts) {
   const out = [], rules = b.rules, all = FIELDS.map(f => copy[f] || "").join("\n");
@@ -147,7 +158,7 @@ function runChecks(copy, b, facts) {
     }
   }
   const fn = numbers(facts), invented = numbers(all).filter(n => !fn.includes(n));
-  out.push(invented.length ? r("facts","Numbers match the facts","warn","These numbers are not in the product facts: "+invented.join(", ")+". Check they are correct.", invented) : r("facts","Numbers match the facts","pass","Every size, weight and figure comes from the product facts."));
+  out.push(invented.length ? r("facts","Numbers match the facts","warn","These numbers are not in the product facts: "+invented.map(n => inContext(n, all)).join(", ")+". Check they are correct.", invented) : r("facts","Numbers match the facts","pass","Every size, weight and figure comes from the product facts."));
   const mt = (copy.meta_title || "").trim().length;
   out.push(mt > 60 ? r("meta_title","SEO title length","warn",`${mt} characters. Google usually cuts titles off after about 60.`) : r("meta_title","SEO title length","pass",`${mt} characters (60 or fewer).`));
   const md = (copy.meta_description || "").trim().length;

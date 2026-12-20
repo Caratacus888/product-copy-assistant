@@ -67,7 +67,7 @@ final class Checks
         $factNums = self::numbers($facts);
         $invented = array_values(array_unique(array_filter(self::numbers($all), fn($n) => !in_array($n, $factNums, true))));
         $results[] = $invented
-            ? self::r('facts', 'Numbers match the facts', 'warn', 'These numbers are not in the product facts: ' . implode(', ', $invented) . '. Check they are correct.', $invented)
+            ? self::r('facts', 'Numbers match the facts', 'warn', 'These numbers are not in the product facts: ' . implode(', ', array_map(fn($n) => self::inContext($n, $all), $invented)) . '. Check they are correct.', $invented)
             : self::r('facts', 'Numbers match the facts', 'pass', 'Every size, weight and figure comes from the product facts.');
 
         // 6. SEO lengths
@@ -107,6 +107,20 @@ final class Checks
     public static function canApprove(array $results): bool
     {
         return self::overall($results) !== 'fail';
+    }
+
+    /** Show a number with the words around it, e.g. 3 (in "vitamin B3"), so the reviewer can find it. */
+    public static function inContext(string $n, string $text): string
+    {
+        if (!preg_match('/(?<![\d.,])' . preg_quote($n, '/') . '(?!\d)/', str_replace(',', '', $text), $m, PREG_OFFSET_CAPTURE)) return $n;
+        $plain = str_replace(',', '', $text);
+        $start = $m[0][1]; $end = $start + strlen($n);
+        while ($start > 0 && !ctype_space($plain[$start - 1])) $start--;
+        while ($end < strlen($plain) && !ctype_space($plain[$end])) $end++;
+        $before = preg_split('/\s+/', rtrim(substr($plain, 0, $start)));
+        $phrase = trim(end($before) . ' ' . substr($plain, $start, $end - $start));
+        $phrase = trim(preg_replace('/^[^\w£-]+|[^\w%°]+$/u', '', $phrase));
+        return $phrase === $n ? $n : "$n (in \"$phrase\")";
     }
 
     /** @return list<string> numbers found in text, normalised (e.g. "1,000" -> "1000") */

@@ -58,6 +58,9 @@ test('a hype word only warns for the outdoor brand', status(Checks::run($c, $fs,
 
 $c = $demo['FS-SCAF-JKT']['descriptive']; $c['description'] .= "\n- Rated to -10°C";
 test('a number not in the facts is flagged', status(Checks::run($c, $fs, $jacket), 'facts') === 'warn');
+$c = $demo['CW-NIGHT-50']['punchy']; $c['description'] .= "\n- Niacinamide, a form of vitamin B3.";
+$d = array_values(array_filter(Checks::run($c, $cw, $cream), fn($x) => $x['id'] === 'facts'))[0]['detail'];
+test('the warning shows where the number is, e.g. vitamin B3', str_contains($d, '3 (in "vitamin B3")'));
 
 $c = $base; $c['meta_title'] = '';
 test('an empty field fails', status(Checks::run($c, $mp, $jam), 'complete') === 'fail');
