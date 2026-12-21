@@ -26,13 +26,27 @@ final class Copywriter
         $demo = json_decode((string)file_get_contents($this->demoFile), true);
         if (isset($demo[$product['sku']]) && !($previous && $this->claude)) {
             // repeat = a rewrite was asked for, but without an API key only the saved samples exist
-            return ['variants' => $demo[$product['sku']], 'source' => 'demo', 'repeat' => (bool)$previous];
+            return self::fitted($demo[$product['sku']], 'demo', (bool)$previous);
         }
         if (!$this->claude) {
             throw new RuntimeException('Demo mode only has saved copy for the sample products. Add an ANTHROPIC_API_KEY to .env to write copy for new products.');
         }
         $reply = $this->claude->complete(Prompt::system($brand), Prompt::user($product['name'], $product['facts'], $previous));
-        return ['variants' => Prompt::parseVariants($reply), 'source' => 'claude', 'repeat' => false];
+        return self::fitted(Prompt::parseVariants($reply), 'claude', false);
+    }
+
+    /**
+     * The AI doesn't always count characters accurately, so the app checks the SEO lengths
+     * itself as soon as the copy comes back, and shortens anything over before a person sees it.
+     */
+    private static function fitted(array $variants, string $source, bool $repeat): array
+    {
+        $shortened = 0;
+        foreach ($variants as $k => $copy) {
+            [$variants[$k], $cut] = self::fitSeo($copy);
+            if ($cut) $shortened++;
+        }
+        return ['variants' => $variants, 'source' => $source, 'repeat' => $repeat, 'shortened' => $shortened];
     }
 
     /**

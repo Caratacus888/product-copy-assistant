@@ -26,7 +26,7 @@ final class Prompt
         $fields = "{\"title\": \"product title, as given or lightly tidied\", "
             . "\"short_description\": \"one or two sentences, under 40 words, for product cards\", "
             . "\"description\": \"one or two short paragraphs, then 4 to 6 bullet points each starting with '- ', separated by line breaks\", "
-            . "\"meta_title\": \"SEO page title, 60 characters or fewer, ending with | {$brand['name']}\", "
+            . "\"meta_title\": \"SEO page title, 60 characters or fewer including spaces (count them), ending with | {$brand['name']}\", "
             . "\"meta_description\": \"SEO description, 70 to 155 characters\"}";
 
         return "You write product copy for {$brand['name']}, a {$brand['sector']} business, for their online shop.\n\n"

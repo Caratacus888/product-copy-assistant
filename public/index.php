@@ -124,7 +124,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             case 'generate':
                 $res = $writeFor($product, $current['copy'] ?? null);
                 if ($res['repeat']) flash('No API key is set, so these are the same saved sample versions. Add ANTHROPIC_API_KEY to .env to get new copy when rewriting.', 'err');
-                else flash($res['source'] === 'claude' ? 'Claude wrote two new versions. Pick one.' : 'Loaded two saved sample versions (demo mode). Pick one.');
+                else flash(($res['source'] === 'claude' ? 'Claude wrote two new versions.' : 'Loaded two saved sample versions (demo mode).')
+                    . (!empty($res['shortened']) ? ' The app shortened an SEO title or description that was over the limit.' : '') . ' Pick one.');
                 break;
 
             case 'choose':

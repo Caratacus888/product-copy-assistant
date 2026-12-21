@@ -199,7 +199,7 @@ function rulesText(b) {
     + (rl.required_if_fact || []).map(q => `- If the facts list ${q.fact}, the description must mention them.\n`).join("")
     + "- If a fact is unclear or missing, leave it out rather than guessing.\n";
 }
-const FIELD_SPEC = '{"title": "product title, as given or lightly tidied", "short_description": "one or two sentences, under 40 words, for product cards", "description": "one or two short paragraphs, then 4 to 6 bullet points each starting with \'- \', separated by line breaks", "meta_title": "SEO page title, 60 characters or fewer, ending with | BRAND", "meta_description": "SEO description, 70 to 155 characters"}';
+const FIELD_SPEC = '{"title": "product title, as given or lightly tidied", "short_description": "one or two sentences, under 40 words, for product cards", "description": "one or two short paragraphs, then 4 to 6 bullet points each starting with \'- \', separated by line breaks", "meta_title": "SEO page title, 60 characters or fewer including spaces (count them), ending with | BRAND", "meta_description": "SEO description, 70 to 155 characters"}';
 function writePrompt(b, p, prev) {
   return `You write product copy for ${b.name}, a ${b.sector} business, for their online shop.\n\nBrand voice: ${b.voice}\n\nRules:\n${rulesText(b)}\n`
     + "Write TWO versions in the brand voice: \"descriptive\" (fuller, paints a picture of using it) and \"punchy\" (shorter sentences, more direct).\n"
@@ -262,7 +262,9 @@ async function write(p, preferLive) {
   else throw new Error("Live writing needs this page to be opened on claude.ai. The sample products still work.");
   const cur = latest(p); if (cur && cur.status === "draft") cur.status = "rejected";
   p.repeat = source === "demo" && !!preferLive;
-  p.choice = { source, variants: Object.fromEntries(Object.entries(variants).map(([k, c]) => { const checks = runChecks(c, b, p.facts); return [k, { copy: clean(c), checks, result: overall(checks) }]; })) };
+  // The AI doesn't always count characters accurately, so the app checks the SEO lengths itself and shortens anything over
+  p.shortened = 0;
+  p.choice = { source, variants: Object.fromEntries(Object.entries(variants).map(([k, c]) => { const copy = clean(c); if (fitSeo(copy).length) p.shortened++; const checks = runChecks(copy, b, p.facts); return [k, { copy, checks, result: overall(checks) }]; })) };
 }
 function choose(p, key) { const v = p.choice.variants[key]; addDraft(p, v.copy, p.choice.source, { variant: key }); p.choice = null; }
 async function suggestFix(p) {
@@ -560,7 +562,7 @@ function render() {
   };
   if (!p) return;
   document.querySelectorAll("[data-choose]").forEach(btn => btn.onclick = () => { choose(p, btn.dataset.choose); flash = [`Using the ${VARIANTS[btn.dataset.choose].toLowerCase()} version. Edit it if you like, then approve.`, "ok"]; render(); });
-  on("#genBtn", async e => { spin(e.currentTarget, "Writing…"); try { await write(p, !!latest(p)); flash = p.repeat ? ["Live AI isn't available here, so these are the same saved sample versions. Rewriting gives new copy when the page is opened on claude.ai.", "err"] : [p.choice.source === "claude" ? "Claude wrote two new versions. Pick one." : "Two versions loaded. Pick one.", "ok"]; } catch (err) { flash = [err.message || "Something went wrong writing the copy.", "err"]; } render(); });
+  on("#genBtn", async e => { spin(e.currentTarget, "Writing…"); try { await write(p, !!latest(p)); flash = p.repeat ? ["Live AI isn't available here, so these are the same saved sample versions. Rewriting gives new copy when the page is opened on claude.ai.", "err"] : [(p.choice.source === "claude" ? "Claude wrote two new versions." : "Two versions loaded.") + (p.shortened ? " The app shortened an SEO title or description that was over the limit." : "") + " Pick one.", "ok"]; } catch (err) { flash = [err.message || "Something went wrong writing the copy.", "err"]; } render(); });
   const read = () => { const c = {}; for (const f of FIELDS) c[f] = $("#t-" + f).value.trim(); return c; };
   on("#saveBtn", () => { const cur = latest(p); cur.status = "superseded"; addDraft(p, read(), cur.source, { edited: true, variant: cur.variant }); flash = ["Changes saved and checked again.", "ok"]; render(); });
   on("#fixBtn", async e => { spin(e.currentTarget, "Fixing…"); try { flash = [await suggestFix(p), "ok"]; } catch (err) { flash = [err.message || "Couldn't suggest a fix.", "err"]; } render(); });

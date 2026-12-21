@@ -11,7 +11,7 @@ Built as a concept for a digital agency with many ecommerce clients: one tool, a
 ## The idea: AI writes, rules and a person decide
 
 1. **Facts in.** One product, or a whole range from the client's filled-in spreadsheet template.
-2. **AI writes two versions.** Claude writes a descriptive version and a short, punchy version of the title, short description, full description, SEO title and SEO description, in the client's brand voice, using only the facts it's given.
+2. **AI writes two versions.** Claude writes a descriptive version and a short, punchy version of the title, short description, full description, SEO title and SEO description, in the client's brand voice, using only the facts it's given. The app then checks the SEO title and description lengths itself and shortens anything over the limit, because the AI doesn't always count characters accurately.
 3. **Rules check both.** Fixed checks run on every version:
    - **Fail (can't be approved):** prices or offers in the copy, the client's banned words (health claims for food, medical claims for skincare), a missing allergen mention when the facts list allergens, empty fields.
    - **Warn (a person decides):** numbers that aren't in the product facts (possible invented specs), SEO title over 60 characters, SEO description outside 70 to 160 characters, short description over 40 words, exclamation marks for brands that don't use them.
@@ -62,7 +62,7 @@ Settings in `.env`:
 php tests/run.php
 ```
 
-59 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
+60 tests covering each check, the sample products' expected results, highlighting and fixing, reading the AI's replies (including rejecting incomplete ones), the CSV import, the database and the shop update.
 
 ## How it's built
 

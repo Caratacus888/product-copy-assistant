@@ -103,6 +103,9 @@ test('when shortening, the brand name at the end is kept whole', $two['meta_titl
 test("Claude's rewritten SEO fields are read from the reply", Prompt::parseSeo('{"fixes":[],"meta_title":"Short title"}') === ['meta_title' => 'Short title']);
 test('the fix prompt asks for the right length', str_contains(Prompt::fix($fs, $products['FS-SCAF-JKT'], [], [], ['meta_title' => $jacket['meta_title']]), '60 characters or fewer'));
 
+$w = $writer->write($products['FS-SCAF-JKT'], $fs);
+test('copy is checked for SEO length as soon as it is written, so the title is never over 60', mb_strlen($w['variants']['descriptive']['meta_title']) <= 60 && $w['shortened'] === 1);
+
 echo "Importing a client template\n";
 $bl = [['id' => 1, 'slug' => 'fellside'], ['id' => 2, 'slug' => 'bean-house']];
 test('a downloaded template is matched to its client by file name', (Importer::brandFromFilename('bean-house-product-template (1).csv', $bl)['id'] ?? 0) === 2);
